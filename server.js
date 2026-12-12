@@ -25,6 +25,9 @@ app.use(
     helmet({
         contentSecurityPolicy: {
             directives: {
+                // Cloudflare Web Analytics: Cloudflare injects this beacon
+                // into pages served through its proxy.
+                "script-src": ["'self'", "https://static.cloudflareinsights.com"],
                 "img-src": ["'self'", "data:", "https:", "http:"],
                 "connect-src": ["'self'", "https:", "http:"],
                 "font-src": ["'self'", "data:"],
