@@ -1,11 +1,13 @@
-import { connectUptimeKuma, disconnectUptimeKuma, getUptimeKumaStatusPage } from "./uptime-kuma.js";
+// Vérifie la connexion à Uptime Kuma et la lecture de la Status Page.
+// Usage : node --env-file=.env scripts/test-kuma-status.js
+import { connectUptimeKuma, disconnectUptimeKuma, getUptimeKumaStatusPage } from "../lib/uptime-kuma.js";
 
 let connection;
 
 try {
     connection = await connectUptimeKuma();
 
-    const page = await getUptimeKumaStatusPage(connection, "raidtech");
+    const page = await getUptimeKumaStatusPage(connection);
 
     console.log("Configuration récupérée :", page.config.title);
     console.log("Logo :", page.config.icon);

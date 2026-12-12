@@ -1,4 +1,25 @@
 node_modules
+dist
 .git
+.github
 .gitignore
+.dockerignore
 *.log
+
+# Données et secrets locaux : jamais dans le contexte de build
+.env
+.env.*
+/config
+/data
+/test-config
+*.pem
+*.key
+secrets
+
+# Fichiers inutiles à l'image
+screenshot.jpg
+docs
+scripts
+README.md
+LICENSE
+docker-compose.yaml

@@ -27,6 +27,9 @@ export default class Admin {
                         this.updateProfileButton()
 
                         if (this.isAdmin) {
+                                // Recharge les services depuis l'API pour disposer
+                                // de leurs identifiants avant toute modification.
+                                await this.refreshServices()
                                 this.addServicesEditButton()
                         }
                 }
@@ -157,12 +160,16 @@ async saveServiceOrder(order) {
                 }
         }
 
-        async saveService(service, index = null) {
+        findService(id) {
+                return this.app.config.getServices().find(service => service.id === id)
+        }
+
+        async saveService(service, id = null) {
                 try {
-                        const isNew = index === null
+                        const isNew = id === null
 
                         const response = await fetch(
-                                isNew ? "/api/services" : `/api/services/${index}`,
+                                isNew ? "/api/services" : `/api/services/${encodeURIComponent(id)}`,
                                 {
                                         method: isNew ? "POST" : "PUT",
                                         credentials: "same-origin",
@@ -190,12 +197,12 @@ async saveServiceOrder(order) {
                 }
         }
 
-        async editService(index = null) {
+        async editService(id = null) {
                 if (!this.isAdmin || !this.editMode) return
 
-                const service = index === null
+                const service = id === null
                         ? { name: "", desc: "", href: "", icon: "" }
-                        : this.app.config.getServices()[index]
+                        : this.findService(id)
 
                 if (!service) return
 
@@ -203,7 +210,7 @@ async saveServiceOrder(order) {
                 dialog.className = "admin-service-dialog"
 
                 const title = document.createElement("h2")
-                title.textContent = index === null
+                title.textContent = id === null
                         ? "Ajouter un service"
                         : "Modifier le service"
 
@@ -274,7 +281,7 @@ async saveServiceOrder(order) {
                         save.disabled = true
                         save.textContent = "Enregistrement..."
 
-                        const success = await this.saveService(data, index)
+                        const success = await this.saveService(data, id)
 
                         if (success) {
                                 dialog.close()
@@ -292,10 +299,10 @@ async saveServiceOrder(order) {
                 dialog.showModal()
         }
 
-        async deleteService(index) {
+        async deleteService(id) {
                 if (!this.isAdmin || !this.editMode) return
 
-                const service = this.app.config.getServices()[index]
+                const service = this.findService(id)
                 if (!service) return
 
                 if (!confirm(`Voulez-vous vraiment supprimer "${service.name}" ?`)) {
@@ -303,7 +310,7 @@ async saveServiceOrder(order) {
                 }
 
                 try {
-                        const response = await fetch(`/api/services/${index}`, {
+                        const response = await fetch(`/api/services/${encodeURIComponent(id)}`, {
                                 method: "DELETE",
                                 credentials: "same-origin"
                         })

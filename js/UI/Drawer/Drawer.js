@@ -26,23 +26,30 @@ export default class Drawer {
 
         applist.innerHTML = "";
 
-        apps.forEach((app, index) => {
+        apps.forEach(app => {
             const a = document.createElement("a");
             a.classList.add("box");
             a.href = app.href;
-            a.dataset.serviceIndex = index;
+            a.dataset.serviceId = app.id ?? "";
 
             if (openNewTab) a.setAttribute("target", "_blank");
 
-            a.innerHTML = `
-                <img src="${app.icon}">
-                <div>
-                    <div class="name"></div>
-                    <div class="desc"></div>
-                </div>`;
+            // Construction DOM sans innerHTML : les champs du service
+            // ne sont jamais interprétés comme du HTML.
+            const icon = document.createElement("img");
+            icon.src = app.icon;
+            icon.alt = "";
 
-            a.querySelector(".name").textContent = app.name;
-            a.querySelector(".desc").textContent = app.desc;
+            const text = document.createElement("div");
+            const name = document.createElement("div");
+            name.className = "name";
+            name.textContent = app.name;
+            const desc = document.createElement("div");
+            desc.className = "desc";
+            desc.textContent = app.desc;
+            text.append(name, desc);
+
+            a.append(icon, text);
 
             if (enablePingDots) {
                 a.classList.add("pingdot");
@@ -84,9 +91,7 @@ export default class Drawer {
                 editButton.addEventListener("click", event => {
                     event.preventDefault();
                     event.stopPropagation();
-                    this.app.admin.editService(
-                        Number(a.dataset.serviceIndex)
-                    );
+                    this.app.admin.editService(a.dataset.serviceId);
                 });
 
                 const deleteButton = document.createElement("button");
@@ -97,9 +102,7 @@ export default class Drawer {
                 deleteButton.addEventListener("click", event => {
                     event.preventDefault();
                     event.stopPropagation();
-                    this.app.admin.deleteService(
-                        Number(a.dataset.serviceIndex)
-                    );
+                    this.app.admin.deleteService(a.dataset.serviceId);
                 });
 
                 controls.append(editButton, deleteButton);
@@ -143,7 +146,7 @@ export default class Drawer {
             ghost,
             applist,
             cards,
-            originalOrder: cards.map(item => Number(item.dataset.serviceIndex)),
+            originalOrder: cards.map(item => item.dataset.serviceId),
             pointerId: event.pointerId,
             offsetX: event.clientX - rect.left,
             offsetY: event.clientY - rect.top,
@@ -277,10 +280,10 @@ export default class Drawer {
         state.card.classList.remove("admin-sort-placeholder");
 
         const order = [...state.applist.querySelectorAll(".admin-editable")]
-            .map(card => Number(card.dataset.serviceIndex));
+            .map(card => card.dataset.serviceId);
 
         const changed = order.some(
-            (index, position) => index !== state.originalOrder[position]
+            (id, position) => id !== state.originalOrder[position]
         );
 
         this.dragState = null;
@@ -301,14 +304,11 @@ export default class Drawer {
 
         // Restaure exactement l'ordre initial.
         const originalCards = new Map(
-            state.cards.map(card => [
-                Number(card.dataset.serviceIndex),
-                card
-            ])
+            state.cards.map(card => [card.dataset.serviceId, card])
         );
 
-        state.originalOrder.forEach(index => {
-            const card = originalCards.get(index);
+        state.originalOrder.forEach(id => {
+            const card = originalCards.get(id);
             if (card) state.applist.appendChild(card);
         });
 

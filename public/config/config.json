@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "name": "Raidtech Hub",
+    "desc": "Your self-hosted services, unified.",
+    "icon": "img/icon.png",
+    "wallpaper": "img/background.jpg",
+    "wallpaper_dark": "img/background-dark.jpg",
+    "dark_mode": "Auto",
+    "open_new_tab": false,
+    "ping_dots": false,
+    "ping_dots_setting_available": true,
+    "blur": true,
+    "animations": true,
+    "trusted_domains": []
+  },
+  "services": [
+    {
+      "id": "8d3f6a2e-1c4b-4f7e-9a51-2b6c0e7d4a10",
+      "name": "Exemple",
+      "desc": "Service d'exemple : modifiez-le depuis le mode édition administrateur.",
+      "href": "https://example.com/",
+      "icon": "img/icon.png",
+      "uptimeKuma": {
+        "enabled": false,
+        "monitorId": null,
+        "managedByHoney": false
+      }
+    }
+  ]
+}

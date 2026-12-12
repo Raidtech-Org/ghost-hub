@@ -1,0 +1,3 @@
+* text=auto
+# Les scripts shell sont exécutés dans un conteneur Linux : toujours en LF
+*.sh text eol=lf

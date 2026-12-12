@@ -4,6 +4,7 @@ const ALLOWED_TAGS = new Set([
         "BLOCKQUOTE", "CODE", "PRE", "HR", "IMG"
 ])
 
+const DEFAULT_ROADMAP_ORIGIN = "https://roadmap.raidtech.xyz"
 const ROADMAP_RELEASE_STATE_KEY = "raidtech.roadmap.release-state"
 const ROADMAP_RELEASE_PENDING_KEY = "raidtech.roadmap.release-pending"
 
@@ -11,6 +12,8 @@ export default class Roadmap {
         constructor() {
                 this.events = []
                 this.filter = "Released"
+                // Origine des images autorisées ; remplacée par celle renvoyée par /api/roadmap
+                this.roadmapOrigin = DEFAULT_ROADMAP_ORIGIN
                 this.container = document.querySelector("#roadmap-events")
                 this.refreshButton = document.querySelector("#roadmap-refresh")
                 this.filters = document.querySelector("#roadmap-filters")
@@ -147,6 +150,10 @@ export default class Roadmap {
 
                         if (!Array.isArray(data.events)) {
                                 throw new Error("Réponse Roadmap invalide")
+                        }
+
+                        if (typeof data.origin === "string") {
+                                this.roadmapOrigin = data.origin
                         }
 
                         this.events = data.events.filter(event =>
@@ -697,10 +704,10 @@ export default class Roadmap {
                                 if (!src) return
 
                                 try {
-                                        const url = new URL(src, "https://roadmap.raidtech.xyz")
+                                        const url = new URL(src, this.roadmapOrigin)
 
                                         if (
-                                                url.origin !== "https://roadmap.raidtech.xyz" ||
+                                                url.origin !== this.roadmapOrigin ||
                                                 !url.pathname.startsWith("/api/uploads/")
                                         ) return
 

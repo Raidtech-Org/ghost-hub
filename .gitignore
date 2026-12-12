@@ -2,11 +2,12 @@
 node_modules/
 dist/
 
-# Configurations et données locales
-config/
-test-config/
-data/
-logs/
+# Configurations et données locales (à la racine uniquement :
+# public/config/config.json est la configuration par défaut versionnée)
+/config/
+/test-config/
+/data/
+/logs/
 *.log
 *.pid
 
