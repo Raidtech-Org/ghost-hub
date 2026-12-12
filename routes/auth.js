@@ -2,6 +2,20 @@ import { Router } from "express"
 import * as oidc from "openid-client"
 import { settings } from "../lib/settings.js"
 import { requireOidc } from "../lib/oidc.js"
+import { requireSameOrigin } from "../lib/middleware.js"
+import { kumaSettings } from "../lib/uptime-kuma.js"
+import {
+    adminExists,
+    ensureSetupCode,
+    checkSetupCode,
+    clearSetupCode,
+    validateCredentials,
+    createAdmin,
+    checkAdmin,
+    retryAfterSeconds,
+    recordFailure,
+    clearFailures
+} from "../lib/local-auth.js"
 
 export const SESSION_COOKIE = "raidtech.hub.sid"
 
@@ -17,11 +31,25 @@ function regenerateSession(req) {
     })
 }
 
-export function authRouter({ cookieOptions }) {
-    const router = Router()
+async function openLocalSession(req, username) {
+    await regenerateSession(req)
+
+    req.session.user = {
+        sub: `local:${username}`,
+        username,
+        name: username,
+        email: null,
+        groups: []
+    }
+    req.session.isAdmin = true
+
+    await saveSession(req)
+}
+
+function oidcRoutes(router) {
     const redirectUri = settings.oidc.redirectUri
 
-    // Authentik login
+    // OIDC provider login
     router.get("/auth/login", async (req, res, next) => {
         try {
             const oidcConfig = await requireOidc(res)
@@ -51,7 +79,7 @@ export function authRouter({ cookieOptions }) {
         }
     })
 
-    // Authentik callback
+    // OIDC provider callback
     router.get("/auth/callback", async (req, res) => {
         try {
             const pending = req.session.oidc
@@ -103,8 +131,102 @@ export function authRouter({ cookieOptions }) {
             res.redirect("/")
         } catch (error) {
             console.error("OIDC callback failed:", error.message)
-            res.status(401).send("Authentik login failed. Check server logs.")
+            res.status(401).send("Login failed. Check server logs.")
         }
+    })
+}
+
+function localRoutes(router) {
+    // Refuse the request while the IP address has too many failures.
+    function throttled(req, res) {
+        const retryAfter = retryAfterSeconds(req.ip)
+        if (retryAfter > 0) {
+            res.set("Retry-After", String(retryAfter))
+            res.status(429).json({ error: "Trop de tentatives. Réessayez plus tard.", retryAfter })
+            return true
+        }
+        return false
+    }
+
+    // Create the first administrator account with the setup code
+    router.post("/api/auth/setup", requireSameOrigin, async (req, res, next) => {
+        try {
+            if (throttled(req, res)) return
+
+            if (adminExists()) {
+                return res.status(409).json({ error: "Un compte administrateur existe déjà." })
+            }
+
+            const { code, username, password } = req.body || {}
+
+            if (!checkSetupCode(code)) {
+                recordFailure(req.ip)
+                return res.status(403).json({ error: "Code d'installation invalide." })
+            }
+
+            const invalid = validateCredentials(username, password)
+            if (invalid) {
+                return res.status(400).json({ error: invalid })
+            }
+
+            // Re-check after the asynchronous work: two requests may race.
+            if (adminExists()) {
+                return res.status(409).json({ error: "Un compte administrateur existe déjà." })
+            }
+
+            await createAdmin(username, password)
+            clearSetupCode()
+            clearFailures(req.ip)
+            console.log("Local administrator account created")
+
+            await openLocalSession(req, username.trim())
+            res.status(201).json({ success: true })
+        } catch (error) {
+            next(error)
+        }
+    })
+
+    router.post("/api/auth/login", requireSameOrigin, async (req, res, next) => {
+        try {
+            if (throttled(req, res)) return
+
+            const { username, password } = req.body || {}
+            const storedUsername = await checkAdmin(username, password)
+
+            if (!storedUsername) {
+                recordFailure(req.ip)
+                return res.status(401).json({ error: "Nom d'utilisateur ou mot de passe incorrect." })
+            }
+
+            clearFailures(req.ip)
+            await openLocalSession(req, storedUsername)
+            res.json({ success: true })
+        } catch (error) {
+            next(error)
+        }
+    })
+
+    // Bookmarked OIDC login URL: go back to the Hub, which shows the form.
+    router.get("/auth/login", (req, res) => res.redirect("/"))
+}
+
+export function authRouter({ cookieOptions }) {
+    const router = Router()
+
+    if (settings.authMode === "oidc") {
+        oidcRoutes(router)
+    } else {
+        localRoutes(router)
+    }
+
+    // Enabled features, for the front-end
+    router.get("/api/features", (req, res) => {
+        res.json({
+            auth: settings.authMode,
+            setupRequired: settings.authMode === "local" && ensureSetupCode() !== null,
+            roadmap: settings.roadmap !== null,
+            uptimeKuma: kumaSettings.enabled
+        })
     })
 
     // Session information

@@ -67,7 +67,7 @@ export function kumaRouter() {
                     association.service.uptimeKuma = {
                         enabled: true,
                         monitorId: association.monitor.id,
-                        managedByHoney: false
+                        managedByHub: false
                     }
                 }
 
@@ -101,7 +101,7 @@ export function kumaRouter() {
         }
     })
 
-    // Diagnose Honey / Uptime Kuma matches
+    // Diagnose Hub / Uptime Kuma matches
     router.get("/api/uptime-kuma/matches", requireAdmin, async (req, res) => {
         try {
             const config = await withConfigLock(readConfigWithIds)

@@ -20,6 +20,7 @@ secrets
 screenshot.jpg
 docs
 scripts
+!scripts/reset-admin.js
 README.md
 LICENSE
 docker-compose.yaml

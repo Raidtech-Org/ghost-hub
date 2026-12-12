@@ -23,7 +23,7 @@ export default class Main {
         canvas.id = "space-particles"
         canvas.setAttribute("aria-hidden", "true")
 
-        // Keep the canvas outside #background: Honey uses its image children
+        // Keep the canvas outside #background: the Hub uses its image children
         // and :last-child selectors to switch between the two wallpapers.
         document.body.appendChild(canvas)
 
@@ -142,7 +142,7 @@ export default class Main {
         const observer = new MutationObserver(update)
         observer.observe(document.body, { attributes: true, attributeFilter: ["class"] })
         window.addEventListener("resize", resize, { passive: true })
-        window.addEventListener("honey-particle-settings-change", resize)
+        window.addEventListener("hub-particle-settings-change", resize)
         document.addEventListener("visibilitychange", update)
         if (reducedMotion.addEventListener) reducedMotion.addEventListener("change", update)
 

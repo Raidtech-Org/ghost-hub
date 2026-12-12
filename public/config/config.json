@@ -23,7 +23,7 @@
       "uptimeKuma": {
         "enabled": false,
         "monitorId": null,
-        "managedByHoney": false
+        "managedByHub": false
       }
     }
   ]

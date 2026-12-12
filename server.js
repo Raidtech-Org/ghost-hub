@@ -6,6 +6,8 @@ import helmet from "helmet"
 import { settings } from "./lib/settings.js"
 import { SqliteSessionStore } from "./lib/session-store.js"
 import { startOidcDiscovery } from "./lib/oidc.js"
+import { ensureSetupCode } from "./lib/local-auth.js"
+import { kumaSettings } from "./lib/uptime-kuma.js"
 import { withConfigLock, readConfigWithIds } from "./lib/config-store.js"
 import { authRouter, SESSION_COOKIE } from "./routes/auth.js"
 import { servicesRouter } from "./routes/services.js"
@@ -66,9 +68,14 @@ app.get("/api/health", (req, res) => {
 })
 
 app.use(authRouter({ cookieOptions }))
-app.use(kumaRouter())
+if (kumaSettings.enabled) app.use(kumaRouter())
 app.use(servicesRouter())
-app.use(roadmapRouter())
+if (settings.roadmap) app.use(roadmapRouter())
+
+// Disabled integrations answer 404 instead of the front-end page.
+app.all(["/api/roadmap", "/api/roadmap/{*path}", "/api/uptime-kuma/{*path}"], (req, res) => {
+    res.status(404).json({ error: "Integration disabled" })
+})
 
 // Static files
 app.use(express.static(settings.distDir))
@@ -88,7 +95,18 @@ app.use((error, req, res, next) => {
     res.status(500).json({ error: "Internal server error" })
 })
 
-startOidcDiscovery()
+console.log(
+    `Authentication: ${settings.authMode === "oidc" ? "OIDC provider" : "local administrator account"}. ` +
+        `Roadmap: ${settings.roadmap ? "enabled" : "disabled"}. ` +
+        `Uptime Kuma: ${kumaSettings.enabled ? "enabled" : "disabled"}.`
+)
+
+if (settings.authMode === "oidc") {
+    startOidcDiscovery()
+} else {
+    // Prints the setup code in the logs while no administrator exists.
+    ensureSetupCode()
+}
 
 // Give ids to the services of old configurations at startup,
 // so the front-end receives identifiable services.

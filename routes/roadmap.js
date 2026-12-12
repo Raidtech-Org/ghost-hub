@@ -148,7 +148,9 @@ export function roadmapRouter() {
 
     function writeProtection({ maxActions, cooldown }) {
         return (req, res, next) => {
-            if (req.get("Origin") !== settings.publicOrigin) {
+            const expectedOrigin = settings.publicOrigin || `${req.protocol}://${req.get("host")}`
+
+            if (req.get("Origin") !== expectedOrigin) {
                 return res.status(403).json({ error: "Origine de requête non autorisée" })
             }
 
