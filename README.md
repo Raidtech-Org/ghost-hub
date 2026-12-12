@@ -165,6 +165,8 @@ On first start, the default configuration from `public/config/config.json` is co
 
 The application listens on port **4173**, bound to `127.0.0.1` by default in `docker-compose.yaml`: put your reverse proxy in front of it.
 
+See [Deploy with Docker Compose](#-deploy-with-docker-compose) for the complete walkthrough: Authentik provider, reverse proxy, checks, updates and backups.
+
 <details>
 <summary>Without Docker Compose</summary>
 
@@ -188,6 +190,144 @@ docker run -d \
 - Add the `./data` volume, otherwise sessions are lost when the container is recreated.
 - Services now have a stable `id`. Existing `config.json` files are migrated automatically on first start.
 - The container now runs Node as the unprivileged `node` user. The entrypoint fixes the ownership of the mounted `config` and `data` directories automatically.
+
+## 🚢 Deploy with Docker Compose
+
+This walkthrough deploys the Hub on a server with Docker Compose, behind an HTTPS reverse proxy. The examples use `hub.example.com` for the Hub and `auth.example.com` for Authentik: replace them with your own domains.
+
+### 1. Create the Authentik provider
+
+In Authentik, create an **OAuth2/OpenID Provider** and an **Application** that uses it:
+
+| Setting | Value |
+|---|---|
+| Client type | Confidential |
+| Redirect URI | `https://hub.example.com/auth/callback` |
+| Scopes | `openid`, `profile`, `email` |
+
+Then create a group named `Raidtech Hub Admins` (or the value of `ADMIN_GROUP`) and add the users who may edit services. Authentik sends group membership in the `groups` claim of the `profile` scope.
+
+Copy these values into `.env`:
+
+| Authentik | `.env` |
+|---|---|
+| OpenID Configuration Issuer (`https://auth.example.com/application/o/<slug>/`) | `OIDC_ISSUER` |
+| Client ID | `OIDC_CLIENT_ID` |
+| Client Secret | `OIDC_CLIENT_SECRET` |
+| Redirect URI | `OIDC_REDIRECT_URI` |
+
+Generate the session secret with `openssl rand -hex 32` and put it in `SESSION_SECRET`.
+
+### 2. Prepare the server
+
+```bash
+git clone https://github.com/raidoudou/raidtech-hub.git
+cd raidtech-hub
+cp .env.example .env
+nano .env    # fill in the values from step 1
+```
+
+The repository's `docker-compose.yaml` is ready to use:
+
+```yaml
+services:
+  raidtech-hub:
+    build: .
+    image: raidtech-hub:latest
+    container_name: raidtech-hub
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./config:/app/dist/config   # config.json (services, UI settings)
+      - ./data:/app/data            # sessions database
+    ports:
+      - "127.0.0.1:4173:4173"       # reachable only from the host
+```
+
+### 3. Configure the reverse proxy
+
+The Hub must be served over HTTPS (session cookies are `Secure` by default), and the proxy must forward the `Host` header and the original scheme. Without them, admin changes are rejected with `403 Invalid request origin`.
+
+**Proxy on the same host**, for example Caddy:
+
+```caddyfile
+hub.example.com {
+    reverse_proxy 127.0.0.1:4173
+}
+```
+
+or nginx:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name hub.example.com;
+    # ssl_certificate / ssl_certificate_key ...
+
+    location / {
+        proxy_pass http://127.0.0.1:4173;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Keep `TRUST_PROXY=1`: there is exactly one proxy in front of the Hub.
+
+**Proxy in another container** (Traefik, Nginx Proxy Manager, Caddy...): attach the Hub to the proxy's Docker network and remove the published port. Create a `docker-compose.override.yml` next to `docker-compose.yaml`:
+
+```yaml
+services:
+  raidtech-hub:
+    ports: !reset []
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true   # name of your reverse proxy's network
+```
+
+Then point the proxy to `http://raidtech-hub:4173`. Docker Compose merges the override file automatically (the `!reset` tag needs Docker Compose 2.24 or later).
+
+**Proxy on another machine**: publish `"4173:4173"` instead of `127.0.0.1:4173:4173`, and allow only the proxy's IP address in your firewall. Never expose port 4173 to the Internet: a client could then forge `X-Forwarded-For`.
+
+### 4. Start and check
+
+```bash
+docker compose up -d --build
+docker compose ps                        # STATUS should become "healthy"
+curl http://127.0.0.1:4173/api/health    # {"status":"ok"}
+docker compose logs -f raidtech-hub
+```
+
+In the logs, look for `Authentik OIDC discovery successful`. Then open `https://hub.example.com`, click the profile button and sign in with an account from the admin group: the edit button appears on the Services page.
+
+### 5. Update
+
+```bash
+cd raidtech-hub
+git pull
+docker compose up -d --build
+docker image prune -f    # remove the old image layers
+```
+
+`config` and `data` are kept: they live in host directories, outside the image.
+
+### 6. Back up
+
+Back up the `config` directory (services and UI settings), the `data` directory (sessions) and your `.env` file. To restore, copy them back next to `docker-compose.yaml` and run `docker compose up -d`.
+
+### Use the published image instead of building
+
+Pushing a `v*` tag (for example `v1.0.0`) runs the `Create and publish a Docker image` workflow, which publishes the image to `ghcr.io/raidoudou/raidtech-hub` for `amd64` and `arm64`. You can then deploy without cloning the repository: keep only `docker-compose.yaml` and `.env`, and replace `build: .` and `image:` with:
+
+```yaml
+    image: ghcr.io/raidoudou/raidtech-hub:v1.0.0
+```
+
+To update, change the tag and run `docker compose pull && docker compose up -d`. A new GitHub package is private by default: make it public in its package settings, or run `docker login ghcr.io` on the server.
 
 ## 🔐 Configuration Reference
 
