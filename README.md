@@ -35,10 +35,10 @@ Built around simplicity, customization and control, Raidtech Hub brings together
 |---|---|
 | 🏠 Dashboard | Centralized access to services |
 | ⚙️ Administration | Manage and configure applications |
-| 📊 Monitoring | Uptime Kuma integration |
+| 📊 Monitoring | Optional Uptime Kuma integration |
 | 🔄 Synchronization | Synchronize managed monitors with the public status page |
-| 🔐 Authentication | Authentik integration through OpenID Connect |
-| 🧭 Roadmap | Browse public project updates, upcoming features and released changes |
+| 🔐 Authentication | Built-in administrator account, or any OpenID Connect provider (Authentik...) |
+| 🧭 Roadmap | Optional: browse public project updates, upcoming features and released changes |
 | 💬 Community feedback | Vote on feedback items and react to roadmap entries |
 | 🔔 Release notifications | Get an in-app indicator when new roadmap items are released |
 | 🖼️ Image viewer | Open roadmap images in an enlarged viewer |
@@ -47,9 +47,11 @@ Built around simplicity, customization and control, Raidtech Hub brings together
 
 ## 🔗 Integrations
 
+Every integration is optional: with only `SESSION_SECRET` set, the Hub runs with a local administrator account, no Roadmap and no Uptime Kuma. Each one is enabled by setting its variables (see the [Configuration Reference](#-configuration-reference)).
+
 ### Uptime Kuma
 
-Raidtech Hub integrates directly with Uptime Kuma through Socket.IO.
+Enabled when `KUMA_URL`, `KUMA_USERNAME` and `KUMA_PASSWORD` are set. Raidtech Hub integrates directly with Uptime Kuma through Socket.IO.
 
 Implemented capabilities:
 
@@ -60,15 +62,18 @@ Implemented capabilities:
 - Preserve existing status page groups and monitor memberships.
 - Reuse existing monitors when possible.
 
-### Authentik
+### Authentication
 
-Authentication is handled through OpenID Connect (OIDC), using `openid-client`.
+The Hub picks its authentication mode at startup:
 
-The integration provides centralized authentication through an Authentik identity provider.
+- **Local administrator account** (default, no `OIDC_*` variable set). On first start, the Hub prints a one-time setup code in its logs. Open the Hub, click the profile button and enter that code to create the administrator account. Only someone with access to the container logs can therefore claim the Hub. The password is stored as a scrypt hash in `data/hub.db`, and failed login attempts are limited per IP address.
+- **OpenID Connect** (Authentik or any OIDC provider), when all four `OIDC_*` variables are set, using `openid-client`. Members of `ADMIN_GROUP` are administrators.
 
-### Raidtech Roadmap
+Forgotten local password: run `docker exec <container> node scripts/reset-admin.js`, then create the account again with the new setup code printed in the logs.
 
-The Hub displays public roadmap entries from the Raidtech ecosystem through the [Raidtech Roadmap](https://roadmap.raidtech.xyz/).
+### Roadmap (ShipShipShip)
+
+Enabled when `ROADMAP_URL` is set. The Hub displays public roadmap entries from a [ShipShipShip](https://github.com/GauthierNelkinsky/ShipShipShip) instance, such as the [Raidtech Roadmap](https://roadmap.raidtech.xyz/). Without it, the Roadmap button and page are hidden.
 
 Implemented capabilities:
 
@@ -134,9 +139,10 @@ Rate limits are applied per client IP, as computed by Express from `TRUST_PROXY`
 
 - Docker (with Docker Compose)
 - Git
-- An Authentik instance for OIDC authentication
 - A reverse proxy serving the Hub over HTTPS
+- Optional: an OpenID Connect provider such as Authentik (otherwise the Hub uses a local administrator account)
 - Optional: an Uptime Kuma instance for monitoring integration
+- Optional: a ShipShipShip instance for the Roadmap
 
 ### 1. Clone the repository
 
@@ -190,14 +196,19 @@ docker run -d \
 - Add the `./data` volume, otherwise sessions are lost when the container is recreated.
 - Services now have a stable `id`. Existing `config.json` files are migrated automatically on first start.
 - The container now runs Node as the unprivileged `node` user. The entrypoint fixes the ownership of the mounted `config` and `data` directories automatically.
+- Since v1.1.0, integrations have no Raidtech defaults. Set `ROADMAP_URL` to keep the Roadmap, and set `KUMA_PARENT_GROUP_ID`, `KUMA_STATUS_PAGE_SLUG` and `KUMA_STATUS_PAGE_GROUP` explicitly if you relied on the former defaults (`7`, `raidtech`, `Raidtech Web Services`).
 
 ## 🚢 Deploy with Docker Compose
 
 This walkthrough deploys the Hub on a server with Docker Compose, behind an HTTPS reverse proxy. The examples use `hub.example.com` for the Hub and `auth.example.com` for Authentik: replace them with your own domains.
 
-### 1. Create the Authentik provider
+### 1. Choose the authentication
 
-In Authentik, create an **OAuth2/OpenID Provider** and an **Application** that uses it:
+Generate the session secret with `openssl rand -hex 32` and put it in `SESSION_SECRET`. It is the only required variable.
+
+**Local administrator account:** leave every `OIDC_*` variable unset and go to step 2. You will create the account on first start (step 4).
+
+**Authentik (or another OIDC provider):** in Authentik, create an **OAuth2/OpenID Provider** and an **Application** that uses it:
 
 | Setting | Value |
 |---|---|
@@ -215,8 +226,6 @@ Copy these values into `.env`:
 | Client ID | `OIDC_CLIENT_ID` |
 | Client Secret | `OIDC_CLIENT_SECRET` |
 | Redirect URI | `OIDC_REDIRECT_URI` |
-
-Generate the session secret with `openssl rand -hex 32` and put it in `SESSION_SECRET`.
 
 ### 2. Prepare the server
 
@@ -302,7 +311,12 @@ curl http://127.0.0.1:4173/api/health    # {"status":"ok"}
 docker compose logs -f raidtech-hub
 ```
 
-In the logs, look for `Authentik OIDC discovery successful`. Then open `https://hub.example.com`, click the profile button and sign in with an account from the admin group: the edit button appears on the Services page.
+The first log lines list the enabled features (authentication mode, Roadmap, Uptime Kuma).
+
+- **Local account:** the logs show a `Setup code`. Open `https://hub.example.com`, click the profile button, enter the code and choose a username and a password (10 characters or more).
+- **Authentik:** look for `Authentik OIDC discovery successful`. Then open `https://hub.example.com`, click the profile button and sign in with an account from the admin group.
+
+Once signed in as an administrator, the edit button appears on the Services page.
 
 ### 5. Update
 
@@ -317,7 +331,7 @@ docker image prune -f    # remove the old image layers
 
 ### 6. Back up
 
-Back up the `config` directory (services and UI settings), the `data` directory (sessions) and your `.env` file. To restore, copy them back next to `docker-compose.yaml` and run `docker compose up -d`.
+Back up the `config` directory (services and UI settings), the `data` directory (sessions and the local administrator account) and your `.env` file. To restore, copy them back next to `docker-compose.yaml` and run `docker compose up -d`.
 
 ### Use the published image instead of building
 
@@ -337,12 +351,14 @@ To update, change the tag and run `docker compose pull && docker compose up -d`.
 
 | Variable | Required | Description |
 |---|---|---|
-| `OIDC_ISSUER` | yes | Authentik OpenID Connect issuer URL |
-| `OIDC_CLIENT_ID` | yes | OIDC application client ID |
-| `OIDC_CLIENT_SECRET` | yes | OIDC client secret |
-| `OIDC_REDIRECT_URI` | yes | Authentication callback URL (`https://<hub>/auth/callback`) |
-| `SESSION_SECRET` | yes | Express session signing secret (long random string) |
-| `ADMIN_GROUP` | no | Authentik group granting admin rights (default `Raidtech Hub Admins`) |
+| `SESSION_SECRET` | yes | Express session signing secret (long random string), unique to each instance |
+| `OIDC_ISSUER` | OIDC only | OpenID Connect issuer URL |
+| `OIDC_CLIENT_ID` | OIDC only | OIDC application client ID |
+| `OIDC_CLIENT_SECRET` | OIDC only | OIDC client secret |
+| `OIDC_REDIRECT_URI` | OIDC only | Authentication callback URL (`https://<hub>/auth/callback`) |
+| `ADMIN_GROUP` | no | OIDC group granting admin rights (default `Raidtech Hub Admins`) |
+
+Set all four `OIDC_*` variables to use an OIDC provider, or none to use the local administrator account. Setting only some of them stops the Hub with an error.
 
 ### Network
 
@@ -351,6 +367,7 @@ To update, change the tag and run `docker compose pull && docker compose up -d`.
 | `TRUST_PROXY` | `1` | Number of reverse proxies in front of the Hub, a list of trusted addresses, or `false` if exposed directly |
 | `COOKIE_SECURE` | `true` | `true` (HTTPS only), `false` (local HTTP testing) or `auto` |
 | `PORT` | `4173` | Listening port |
+| `PUBLIC_URL` | | Public address of the Hub (`https://hub.example.com`), used to check where Roadmap votes come from. Defaults to the origin of `OIDC_REDIRECT_URI`, or to the request's own address |
 
 ### Uptime Kuma
 
@@ -359,17 +376,17 @@ To update, change the tag and run `docker compose pull && docker compose up -d`.
 | `KUMA_URL` | | Uptime Kuma instance URL |
 | `KUMA_USERNAME` | | Uptime Kuma username |
 | `KUMA_PASSWORD` | | Uptime Kuma password |
-| `KUMA_PARENT_GROUP_ID` | `7` | ID of the Kuma `group` monitor that receives monitors created by the Hub |
-| `KUMA_STATUS_PAGE_SLUG` | `raidtech` | Slug of the public status page to synchronize |
-| `KUMA_STATUS_PAGE_GROUP` | `Raidtech Web Services` | Status page group where monitors are added |
+| `KUMA_PARENT_GROUP_ID` | | Optional ID of the Kuma `group` monitor that receives monitors created by the Hub |
+| `KUMA_STATUS_PAGE_SLUG` | | Optional slug of a public status page to keep in sync |
+| `KUMA_STATUS_PAGE_GROUP` | `Services` | Status page group where monitors are added |
 
-The URL and credentials are only required when a service has monitoring enabled.
+The integration is enabled only when `KUMA_URL`, `KUMA_USERNAME` and `KUMA_PASSWORD` are all set. Otherwise the monitoring option is hidden from the service form.
 
 ### Roadmap
 
 | Variable | Default | Description |
 |---|---|---|
-| `ROADMAP_URL` | `https://roadmap.raidtech.xyz` | ShipShipShip instance (origin only) |
+| `ROADMAP_URL` | | ShipShipShip instance (origin only). Leave empty to hide the Roadmap |
 
 ### Configuration files
 
@@ -402,7 +419,7 @@ The server code is split into:
 | `server.js` | Express bootstrap: security headers, sessions, routers |
 | `routes/` | `auth`, `services`, `kuma` and `roadmap` routes |
 | `lib/` | Settings, config storage, session store, OIDC and Uptime Kuma helpers |
-| `scripts/` | Maintenance scripts (`test-kuma-status.js`, syntax check) |
+| `scripts/` | Maintenance scripts (`reset-admin.js`, `test-kuma-status.js`, syntax check) |
 
 CI runs the formatting check, the syntax check, the frontend build and a Docker build on every pull request.
 

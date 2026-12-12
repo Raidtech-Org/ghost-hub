@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto"
 import { withConfigLock, readConfigWithIds, writeConfig } from "../lib/config-store.js"
 import { requireAdmin, requireSameOrigin } from "../lib/middleware.js"
 import { ensureKumaAssociation, removeManagedMonitor, isManagedMonitor } from "../lib/kuma.js"
+import { kumaSettings } from "../lib/uptime-kuma.js"
 
 // Validate an http(s) URL and return its normalized form (URL.href).
 // Storing the normalized form ensures that no raw special character
@@ -158,7 +159,9 @@ export function servicesRouter() {
                 const config = await readConfigWithIds()
 
                 service.id = randomUUID()
-                service.uptimeKuma = await ensureKumaAssociation(service)
+                service.uptimeKuma = kumaSettings.enabled
+                    ? await ensureKumaAssociation(service)
+                    : { enabled: false, monitorId: null, managedByHoney: false }
 
                 if (service.uptimeKuma.managedByHoney) {
                     createdMonitorId = service.uptimeKuma.monitorId
@@ -211,7 +214,14 @@ export function servicesRouter() {
                     managedByHoney: existingKuma.managedByHoney === true
                 }
 
-                if (existingKuma.enabled === true && service.uptimeKuma.enabled !== true) {
+                if (!kumaSettings.enabled) {
+                    // Integration disabled: keep the stored association as it is.
+                    service.uptimeKuma = {
+                        enabled: existingKuma.enabled === true,
+                        monitorId: existingKuma.monitorId ?? null,
+                        managedByHoney: existingKuma.managedByHoney === true
+                    }
+                } else if (existingKuma.enabled === true && service.uptimeKuma.enabled !== true) {
                     // Monitoring turned off
                     if (isManagedMonitor(existingKuma)) {
                         await removeManagedMonitor(existingKuma.monitorId)
@@ -260,9 +270,15 @@ export function servicesRouter() {
                 const index = findServiceIndex(config, req.params.id)
                 const kuma = config.services[index].uptimeKuma
 
-                // Only delete monitors created by Honey
+                // Only delete monitors created by the Hub
                 if (isManagedMonitor(kuma)) {
-                    await removeManagedMonitor(kuma.monitorId)
+                    if (kumaSettings.enabled) {
+                        await removeManagedMonitor(kuma.monitorId)
+                    } else {
+                        console.warn(
+                            `Uptime Kuma disabled: monitor ${kuma.monitorId} was not deleted, remove it by hand.`
+                        )
+                    }
                 }
 
                 config.services.splice(index, 1)

@@ -160,6 +160,8 @@ export default class Roadmap {
 
             if (typeof data.origin === "string") {
                 this.roadmapOrigin = data.origin
+                const link = document.querySelector(".roadmap-header a.text")
+                if (link) link.href = `${data.origin}/`
             }
 
             this.events = data.events.filter(

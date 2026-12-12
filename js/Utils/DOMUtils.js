@@ -1,6 +1,7 @@
 export function showPage(target) {
     target = target.replaceAll("#", "")
-    if (!target.length) target = "home"
+    // Unknown page (empty hash, disabled integration...): go home.
+    if (!target.length || !document.querySelector(`.page[p="${CSS.escape(target)}"]`)) target = "home"
 
     const currentPage = document.querySelector(".page.current")?.getAttribute("p")
 

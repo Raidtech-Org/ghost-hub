@@ -101,6 +101,27 @@
     border-color: #68afff;
 }
 
+.admin-dialog-hint {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    opacity: 0.8;
+}
+
+.admin-dialog-error {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    color: #ff8a9a;
+    background: #f351;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.admin-dialog-error[hidden] {
+    display: none;
+}
+
 .admin-dialog-actions {
     display: flex;
     justify-content: flex-end;

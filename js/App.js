@@ -11,20 +11,31 @@ import { initRoadmapImageViewer } from "./UI/Roadmap/ImageViewer"
 export default class App {
     static instance
 
-    constructor(config) {
+    constructor(config, features) {
         if (App.instance) return App.instance
         App.instance = this
         this.config = new Config(config)
+        this.features = features
         this.init()
     }
 
     init() {
+        if (!this.features.roadmap) {
+            // Roadmap disabled: remove its button and page.
+            document.querySelector('.buttons [t="roadmap"]')?.remove()
+            document.querySelector('.page[p="roadmap"]')?.remove()
+        }
+
         this.main = new Main()
         this.home = new Home()
         this.drawer = new Drawer()
         this.more = new More()
-        this.roadmap = new Roadmap()
-        initRoadmapImageViewer()
+
+        if (this.features.roadmap) {
+            this.roadmap = new Roadmap()
+            initRoadmapImageViewer()
+        }
+
         this.admin = new Admin(this)
         this.admin.init()
 

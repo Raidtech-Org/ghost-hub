@@ -29,6 +29,7 @@ COPY public/config ./defaults/config
 COPY server.js entrypoint.sh ./
 COPY lib ./lib
 COPY routes ./routes
+COPY scripts/reset-admin.js ./scripts/
 
 RUN mkdir -p /app/data /app/dist/config
 

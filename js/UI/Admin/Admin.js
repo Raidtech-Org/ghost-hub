@@ -222,19 +222,21 @@ export default class Admin {
             form.appendChild(label)
         }
 
-        // Uptime Kuma monitoring option
-        const kumaLabel = document.createElement("label")
-        kumaLabel.className = "admin-kuma-option"
-
+        // Uptime Kuma monitoring option, shown only when the integration is enabled
         const kumaCheckbox = document.createElement("input")
         kumaCheckbox.type = "checkbox"
         kumaCheckbox.checked = service.uptimeKuma?.enabled === true
 
-        const kumaText = document.createElement("span")
-        kumaText.textContent = "Surveiller avec Uptime Kuma"
+        if (this.app.features.uptimeKuma) {
+            const kumaLabel = document.createElement("label")
+            kumaLabel.className = "admin-kuma-option"
 
-        kumaLabel.append(kumaCheckbox, kumaText)
-        form.appendChild(kumaLabel)
+            const kumaText = document.createElement("span")
+            kumaText.textContent = "Surveiller avec Uptime Kuma"
+
+            kumaLabel.append(kumaCheckbox, kumaText)
+            form.appendChild(kumaLabel)
+        }
 
         const actions = document.createElement("div")
         actions.className = "admin-dialog-actions"
@@ -322,18 +324,157 @@ export default class Admin {
             ? "Profil administrateur"
             : this.user
               ? "Profil utilisateur"
-              : "Connexion administrateur"
+              : this.app.features.setupRequired
+                ? "Créer le compte administrateur"
+                : "Connexion administrateur"
 
         button.setAttribute("aria-label", button.title)
 
         button.onclick = () => {
             if (!this.user) {
-                window.location.href = "/auth/login"
+                if (this.app.features.auth === "local") {
+                    this.showLocalLogin()
+                } else {
+                    window.location.href = "/auth/login"
+                }
                 return
             }
 
             this.toggleProfileMenu()
         }
+    }
+
+    // Local account: first-run setup form, or login form.
+    showLocalLogin() {
+        const setup = this.app.features.setupRequired === true
+
+        const dialog = document.createElement("dialog")
+        dialog.className = "admin-service-dialog"
+
+        const title = document.createElement("h2")
+        title.textContent = setup ? "Créer le compte administrateur" : "Connexion administrateur"
+
+        const form = document.createElement("form")
+        form.method = "dialog"
+
+        if (setup) {
+            const hint = document.createElement("p")
+            hint.className = "admin-dialog-hint"
+            hint.textContent =
+                "Le code d'installation s'affiche dans les logs du conteneur au démarrage du Hub."
+            form.appendChild(hint)
+        }
+
+        const fields = [
+            ...(setup ? [{ name: "code", label: "Code d'installation", autocomplete: "off" }] : []),
+            { name: "username", label: "Nom d'utilisateur", autocomplete: "username" },
+            {
+                name: "password",
+                label: "Mot de passe",
+                type: "password",
+                autocomplete: setup ? "new-password" : "current-password",
+                minLength: setup ? 10 : undefined
+            },
+            ...(setup
+                ? [
+                      {
+                          name: "confirm",
+                          label: "Confirmer le mot de passe",
+                          type: "password",
+                          autocomplete: "new-password"
+                      }
+                  ]
+                : [])
+        ]
+
+        for (const field of fields) {
+            const label = document.createElement("label")
+            label.textContent = field.label
+
+            const input = document.createElement("input")
+            input.name = field.name
+            input.type = field.type || "text"
+            input.required = true
+            input.autocomplete = field.autocomplete
+            if (field.minLength) input.minLength = field.minLength
+
+            label.appendChild(input)
+            form.appendChild(label)
+        }
+
+        const error = document.createElement("p")
+        error.className = "admin-dialog-error"
+        error.setAttribute("role", "alert")
+        error.hidden = true
+        form.appendChild(error)
+
+        const actions = document.createElement("div")
+        actions.className = "admin-dialog-actions"
+
+        const cancel = document.createElement("button")
+        cancel.type = "button"
+        cancel.textContent = "Annuler"
+        cancel.addEventListener("click", () => dialog.close())
+
+        const submitLabel = setup ? "Créer le compte" : "Se connecter"
+        const submit = document.createElement("button")
+        submit.type = "submit"
+        submit.textContent = submitLabel
+
+        actions.append(cancel, submit)
+        form.appendChild(actions)
+
+        const showError = message => {
+            error.textContent = message
+            error.hidden = false
+        }
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault()
+            error.hidden = true
+
+            const data = Object.fromEntries(new FormData(form))
+
+            if (setup && data.password !== data.confirm) {
+                showError("Les deux mots de passe ne correspondent pas.")
+                return
+            }
+
+            submit.disabled = true
+            submit.textContent = setup ? "Création..." : "Connexion..."
+
+            try {
+                const response = await fetch(setup ? "/api/auth/setup" : "/api/auth/login", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: data.code,
+                        username: data.username,
+                        password: data.password
+                    })
+                })
+
+                const result = await response.json().catch(() => ({}))
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Connexion impossible.")
+                }
+
+                window.location.reload()
+            } catch (requestError) {
+                showError(requestError.message || "Connexion impossible. Réessayez.")
+                submit.disabled = false
+                submit.textContent = submitLabel
+            }
+        })
+
+        dialog.append(title, form)
+        document.body.appendChild(dialog)
+
+        dialog.addEventListener("close", () => dialog.remove(), { once: true })
+
+        dialog.showModal()
     }
 
     toggleProfileMenu() {
