@@ -196,6 +196,7 @@ docker run -d \
 - Add the `./data` volume, otherwise sessions are lost when the container is recreated.
 - Services now have a stable `id`. Existing `config.json` files are migrated automatically on first start.
 - The container now runs Node as the unprivileged `node` user. The entrypoint fixes the ownership of the mounted `config` and `data` directories automatically.
+- Since v1.1.0, the `managedByHoney` field of services is renamed `managedByHub`. Existing `config.json` files are migrated automatically on first start.
 - Since v1.1.0, integrations have no Raidtech defaults. Set `ROADMAP_URL` to keep the Roadmap, and set `KUMA_PARENT_GROUP_ID`, `KUMA_STATUS_PAGE_SLUG` and `KUMA_STATUS_PAGE_GROUP` explicitly if you relied on the former defaults (`7`, `raidtech`, `Raidtech Web Services`).
 
 ## 🚢 Deploy with Docker Compose

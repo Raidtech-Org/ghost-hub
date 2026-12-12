@@ -218,7 +218,7 @@
 
 .admin-dragging {
     opacity: 0.9;
-    animation: honey-wiggle 0.28s ease-in-out infinite !important;
+    animation: hub-wiggle 0.28s ease-in-out infinite !important;
     transform: scale(1.08);
     transform-origin: center;
     z-index: 10;
@@ -233,10 +233,10 @@
 }
 
 /* ========================================
-   Honey - Edit mode animation
+   Hub - Edit mode animation
 ======================================== */
 
-@keyframes honey-wiggle {
+@keyframes hub-wiggle {
     0% {
         transform: rotate(-0.6deg);
     }
@@ -265,7 +265,7 @@
     }
 }
 
-/* Honey - Dynamic drag and drop */
+/* Hub - Dynamic drag and drop */
 #app-list {
     position: relative;
 }
@@ -277,7 +277,7 @@
 }
 
 .admin-dragging {
-    animation: honey-wiggle 0.28s ease-in-out infinite !important;
+    animation: hub-wiggle 0.28s ease-in-out infinite !important;
     opacity: 0.95;
     z-index: 100;
     position: relative;
@@ -301,7 +301,7 @@
 }
 
 /* ========================================
-   Honey - Edit button final fix
+   Hub - Edit button final fix
 ======================================== */
 
 /* Remove the background of the inner icon */
@@ -326,7 +326,7 @@
 }
 
 /* ========================================
-   Honey - Service edit buttons
+   Hub - Service edit buttons
 ======================================== */
 
 .admin-service-controls button {

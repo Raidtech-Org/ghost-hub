@@ -71,7 +71,7 @@ function validateService(body) {
         uptimeKuma: {
             enabled: uptimeKuma?.enabled === true,
             monitorId: null,
-            managedByHoney: false
+            managedByHub: false
         }
     }
 }
@@ -161,9 +161,9 @@ export function servicesRouter() {
                 service.id = randomUUID()
                 service.uptimeKuma = kumaSettings.enabled
                     ? await ensureKumaAssociation(service)
-                    : { enabled: false, monitorId: null, managedByHoney: false }
+                    : { enabled: false, monitorId: null, managedByHub: false }
 
-                if (service.uptimeKuma.managedByHoney) {
+                if (service.uptimeKuma.managedByHub) {
                     createdMonitorId = service.uptimeKuma.monitorId
                 }
 
@@ -173,9 +173,7 @@ export function servicesRouter() {
                     await writeConfig(config)
                 } catch (error) {
                     if (createdMonitorId !== null) {
-                        console.error(
-                            `Monitor Kuma ${createdMonitorId} created but Honey config save failed.`
-                        )
+                        console.error(`Monitor Kuma ${createdMonitorId} created but Hub config save failed.`)
                     }
                     throw error
                 }
@@ -211,7 +209,7 @@ export function servicesRouter() {
                 service.uptimeKuma = {
                     ...service.uptimeKuma,
                     monitorId: existingKuma.monitorId ?? null,
-                    managedByHoney: existingKuma.managedByHoney === true
+                    managedByHub: existingKuma.managedByHub === true
                 }
 
                 if (!kumaSettings.enabled) {
@@ -219,20 +217,20 @@ export function servicesRouter() {
                     service.uptimeKuma = {
                         enabled: existingKuma.enabled === true,
                         monitorId: existingKuma.monitorId ?? null,
-                        managedByHoney: existingKuma.managedByHoney === true
+                        managedByHub: existingKuma.managedByHub === true
                     }
                 } else if (existingKuma.enabled === true && service.uptimeKuma.enabled !== true) {
                     // Monitoring turned off
                     if (isManagedMonitor(existingKuma)) {
                         await removeManagedMonitor(existingKuma.monitorId)
                         service.uptimeKuma.monitorId = null
-                        service.uptimeKuma.managedByHoney = false
+                        service.uptimeKuma.managedByHub = false
                     }
                 } else {
                     service.uptimeKuma = await ensureKumaAssociation(service)
 
                     if (
-                        service.uptimeKuma.managedByHoney &&
+                        service.uptimeKuma.managedByHub &&
                         service.uptimeKuma.monitorId !== existingKuma.monitorId
                     ) {
                         createdMonitorId = service.uptimeKuma.monitorId
@@ -245,9 +243,7 @@ export function servicesRouter() {
                     await writeConfig(config)
                 } catch (error) {
                     if (createdMonitorId !== null) {
-                        console.error(
-                            `Monitor Kuma ${createdMonitorId} created but Honey config save failed.`
-                        )
+                        console.error(`Monitor Kuma ${createdMonitorId} created but Hub config save failed.`)
                     }
                     throw error
                 }
@@ -262,7 +258,7 @@ export function servicesRouter() {
         }
     })
 
-    // Delete a service and its Uptime Kuma monitor if Honey manages it
+    // Delete a service and its Uptime Kuma monitor if the Hub manages it
     router.delete("/api/services/:id", ...writeGuards, async (req, res) => {
         try {
             await withConfigLock(async () => {

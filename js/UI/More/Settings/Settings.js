@@ -71,7 +71,7 @@ export default class Settings {
             "Particle effects",
             "Adjust the density of background particles",
             "particle_effect",
-            () => window.dispatchEvent(new Event("honey-particle-settings-change")),
+            () => window.dispatchEvent(new Event("hub-particle-settings-change")),
             ["Low", "Balanced", "High"]
         )
 
