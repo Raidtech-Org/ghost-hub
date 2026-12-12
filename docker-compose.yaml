@@ -1,9 +1,15 @@
 services:
-  honey:
-    image: ghcr.io/dani3l0/honey:latest
-    container_name: honey
+  raidtech-hub:
+    build: .
+    image: raidtech-hub:latest
+    container_name: raidtech-hub
     restart: unless-stopped
+    env_file: .env
     volumes:
       - ./config:/app/dist/config
+      - ./data:/app/data
     ports:
-      - "4173:4173"
+      # Listen locally only: the reverse proxy (on the same host)
+      # is the only entry point. If the proxy runs on another machine,
+      # replace with "4173:4173" and restrict access with a firewall.
+      - "127.0.0.1:4173:4173"

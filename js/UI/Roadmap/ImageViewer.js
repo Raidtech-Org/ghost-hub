@@ -34,18 +34,22 @@ export function initRoadmapImageViewer() {
         image.removeAttribute("src")
     })
 
-    document.addEventListener("click", event => {
-        const target = event.target
+    document.addEventListener(
+        "click",
+        event => {
+            const target = event.target
 
-        if (!(target instanceof HTMLImageElement)) return
-        if (!target.closest(".roadmap-card-content")) return
+            if (!(target instanceof HTMLImageElement)) return
+            if (!target.closest(".roadmap-card-content")) return
 
-        event.preventDefault()
-        event.stopPropagation()
+            event.preventDefault()
+            event.stopPropagation()
 
-        image.src = target.src
-        image.alt = target.alt || "Image agrandie de la Roadmap"
+            image.src = target.src
+            image.alt = target.alt || "Image agrandie de la Roadmap"
 
-        if (!viewer.open) viewer.showModal()
-    }, true)
+            if (!viewer.open) viewer.showModal()
+        },
+        true
+    )
 }

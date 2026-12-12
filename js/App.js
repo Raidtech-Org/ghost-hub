@@ -9,28 +9,28 @@ import { showPage } from "./Utils/DOMUtils"
 import { initRoadmapImageViewer } from "./UI/Roadmap/ImageViewer"
 
 export default class App {
-	static instance
+    static instance
 
-	constructor(config) {
-		if (App.instance) return App.instance
-		App.instance = this
-		this.config = new Config(config)
-		this.init()
-	}
+    constructor(config) {
+        if (App.instance) return App.instance
+        App.instance = this
+        this.config = new Config(config)
+        this.init()
+    }
 
-	init() {
-		this.main = new Main()
-		this.home = new Home()
-		this.drawer = new Drawer()
-		this.more = new More()
-                this.roadmap = new Roadmap()
-                initRoadmapImageViewer()
-                this.admin = new Admin(this)
-                this.admin.init()
+    init() {
+        this.main = new Main()
+        this.home = new Home()
+        this.drawer = new Drawer()
+        this.more = new More()
+        this.roadmap = new Roadmap()
+        initRoadmapImageViewer()
+        this.admin = new Admin(this)
+        this.admin.init()
 
-		showPage(window.location.hash)
-		setTimeout(() => {
-			document.body.classList.add("loaded")
-		}, 100)
-	}
+        showPage(window.location.hash)
+        setTimeout(() => {
+            document.body.classList.add("loaded")
+        }, 100)
+    }
 }

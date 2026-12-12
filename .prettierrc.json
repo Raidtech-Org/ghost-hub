@@ -1,0 +1,14 @@
+{
+  "semi": false,
+  "tabWidth": 4,
+  "printWidth": 110,
+  "trailingComma": "none",
+  "arrowParens": "avoid",
+  "endOfLine": "auto",
+  "overrides": [
+    {
+      "files": ["*.json", "*.yml", "*.yaml", "*.md"],
+      "options": { "tabWidth": 2 }
+    }
+  ]
+}

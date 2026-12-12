@@ -14,7 +14,11 @@
     height: 100dvh;
     transform: translateX(-50%);
     overflow-y: scroll;
-    transition: top .4s, opacity .4s, visibility .4s, color .3s;
+    transition:
+        top 0.4s,
+        opacity 0.4s,
+        visibility 0.4s,
+        color 0.3s;
 }
 
 .page:not(.home) {
@@ -38,11 +42,14 @@
     text-align: center;
     overflow: hidden;
     min-width: 340px;
-    transition: background .2s, transform .4s, backdrop-filter .6s;
+    transition:
+        background 0.2s,
+        transform 0.4s,
+        backdrop-filter 0.6s;
 }
 
 /* ========================================
-   Bouton Retour
+   Back button
 ======================================== */
 
 .back {
@@ -84,7 +91,10 @@
     box-shadow: 2px 2px 8px #0002;
     backdrop-filter: var(--blur);
     cursor: pointer;
-    transition: background .22s ease, transform .22s ease, box-shadow .22s ease;
+    transition:
+        background 0.22s ease,
+        transform 0.22s ease,
+        box-shadow 0.22s ease;
 }
 
 .back > i:after {
@@ -94,7 +104,7 @@
 }
 
 /* ========================================
-   En-têtes
+   Headers
 ======================================== */
 
 .header {
@@ -113,13 +123,13 @@
 }
 
 /* ========================================
-   Sous-menus
+   Sub-menus
 ======================================== */
 
 .subswitch {
     display: flex;
     background: var(--bg2);
-    transition: background .2s;
+    transition: background 0.2s;
     margin: 16px 24px 0;
     z-index: 1;
     padding: 4px;
@@ -137,10 +147,12 @@
     left: calc(var(--id) / var(--switches) * 100% + 4px - 4px * var(--id));
     width: calc(100% / var(--switches) - 4px);
     height: calc(100% - 8px);
-    opacity: .25;
+    opacity: 0.25;
     background: var(--color2);
     border-radius: 12px;
-    transition: left .3s, background .3s;
+    transition:
+        left 0.3s,
+        background 0.3s;
 }
 
 .subswitch div {
@@ -150,7 +162,7 @@
 }
 
 /* ========================================
-   Responsive tactile
+   Touch responsiveness
 ======================================== */
 
 @media (pointer: coarse) {
@@ -182,14 +194,14 @@
 }
 
 /* ========================================
-   Interactions générales
+   General interactions
 ======================================== */
 
 .buttons > div {
     transition:
-        background .22s ease,
-        transform .22s ease,
-        box-shadow .22s ease;
+        background 0.22s ease,
+        transform 0.22s ease,
+        box-shadow 0.22s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -206,20 +218,20 @@
 }
 
 /* ========================================
-   Boutons Retour et Édition
+   Back and Edit buttons
 ======================================== */
 
-/* Bouton Édition : conserver son apparence */
+/* Edit button: keep its appearance */
 .back .admin-edit-button {
     transition:
-        background .22s ease,
-        transform .22s ease,
-        box-shadow .22s ease;
+        background 0.22s ease,
+        transform 0.22s ease,
+        box-shadow 0.22s ease;
     border: none !important;
     outline: none !important;
 }
 
-/* Neutraliser uniquement le fond de l'icône intérieure */
+/* Only remove the background of the inner icon */
 .back .admin-edit-button i,
 .back .admin-edit-button:hover i,
 .back .admin-edit-button:focus i,
@@ -230,26 +242,25 @@
     outline: none !important;
 }
 
-/* Survol indépendant */
+/* Independent hover */
 @media (hover: hover) and (pointer: fine) {
-
-    /* Retour */
+    /* Back */
     .back > i:hover {
         transform: translateY(-2px);
     }
 
-    /* Édition */
+    /* Edit */
     .back .admin-edit-button:hover {
         transform: translateY(-2px);
     }
 
-    /* Mode clair */
+    /* Light mode */
     body:not(.dark) .back > i:hover,
     body:not(.dark) .back .admin-edit-button:hover {
-        background: #FFF2 !important;
+        background: #fff2 !important;
     }
 
-    /* Mode sombre */
+    /* Dark mode */
     body.dark .back > i:hover,
     body.dark .back .admin-edit-button:hover {
         background: #0003 !important;
@@ -257,14 +268,14 @@
     }
 }
 
-/* Clic */
+/* Click */
 .back > i:active,
 .back .admin-edit-button:active {
     transform: translateY(0);
     box-shadow: none;
 }
 
-/* Accessibilité */
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
     .buttons > div,
     .back,
@@ -276,7 +287,7 @@
 }
 
 /* ========================================
-   Bouton Profil
+   Profile button
 ======================================== */
 
 #profile-button {
@@ -299,7 +310,10 @@
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
     cursor: pointer;
-    transition: background .22s ease, transform .22s ease, box-shadow .22s ease;
+    transition:
+        background 0.22s ease,
+        transform 0.22s ease,
+        box-shadow 0.22s ease;
 }
 
 #profile-button i {
@@ -322,7 +336,7 @@
     }
 
     body:not(.dark) #profile-button:hover {
-        background: #FFF2;
+        background: #fff2;
     }
 
     body.dark #profile-button:hover {
@@ -343,7 +357,7 @@
 }
 
 /* ========================================
-   Menu Profil
+   Profile menu
 ======================================== */
 
 #profile-menu {
@@ -368,7 +382,7 @@
 .profile-menu-status {
     padding: 10px 12px;
     font-size: 13px;
-    opacity: .65;
+    opacity: 0.65;
 }
 
 #profile-menu button {
@@ -381,7 +395,7 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: background .2s ease;
+    transition: background 0.2s ease;
 }
 
 #profile-menu button:hover {

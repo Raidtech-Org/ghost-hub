@@ -1,15 +1,15 @@
 body.dark {
-	--color: #EEE;
-	--color2: #EEE6;
-	--background: #1118;
-	--bg2: #0008;
-	--hover: #FFF1;
+    --color: #eee;
+    --color2: #eee6;
+    --background: #1118;
+    --bg2: #0008;
+    --hover: #fff1;
 }
 
 body.dark #theme-switcher i::before {
-	--hidden: 1;
+    --hidden: 1;
 }
 
 body.dark #theme-switcher i::after {
-	--hidden: 0;
+    --hidden: 0;
 }

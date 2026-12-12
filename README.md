@@ -17,13 +17,13 @@
   <img src="https://img.shields.io/badge/LICENSE-MIT-green?style=for-the-badge">
 </p>
 
-<img width="1852" height="1034" alt="image" src="https://github.com/Raidtech-Org/raidtech-hub/blob/main/screenshot.jpg" />
+<img width="1852" height="1034" alt="Raidtech Hub screenshot" src="screenshot.jpg" />
 
 ---
 
 ## 🚀 About
 
-**Raidtech Hub** is a customized self-hosted dashboard developed as part of the Raidtech ecosystem.
+**Raidtech Hub** is a customized self-hosted dashboard developed as part of the Raidtech ecosystem. It is based on [Honey](https://github.com/dani3l0/honey) by dani3l0 (see [Credits](#-credits)).
 
 It provides a centralized interface to access services, manage applications and monitor infrastructure, while bringing the Raidtech project roadmap directly into the Hub.
 
@@ -83,17 +83,19 @@ Implemented capabilities:
 
 Roadmap voting and reactions are available without requiring a Hub account. The Hub proxy applies origin validation, rate limits and cooldowns to write actions.
 
+Rate limits are applied per client IP, as computed by Express from `TRUST_PROXY`. Set it to the exact number of reverse proxies in front of the Hub, and do not expose port 4173 directly to the Internet: otherwise a client could forge `X-Forwarded-For`.
+
 ## 🛠️ Technology Stack
 
 | Component | Technology |
 |---|---|
-| Runtime | Node.js 26 |
+| Runtime | Node.js 26 (24+ supported) |
 | Frontend build | Vite 5 |
 | Backend | Express 5 |
 | Authentication | OpenID Connect |
 | Monitoring communication | Socket.IO Client |
 | HTTP security | Helmet |
-| Session management | Express Session |
+| Session management | Express Session, persisted in SQLite (`node:sqlite`) |
 | Deployment | Docker |
 | Version control | Git / GitHub |
 
@@ -130,129 +132,139 @@ Roadmap voting and reactions are available without requiring a Hub account. The 
 
 ### Requirements
 
-- Docker
+- Docker (with Docker Compose)
 - Git
 - An Authentik instance for OIDC authentication
-- An Uptime Kuma instance for monitoring integration
+- A reverse proxy serving the Hub over HTTPS
+- Optional: an Uptime Kuma instance for monitoring integration
 
-### Clone the repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/raidoudou/raidtech-hub.git
 cd raidtech-hub
 ```
 
-### Build the custom Docker image
+### 2. Configure environment variables
 
 ```bash
-docker build -t raidtech-hub:latest .
+cp .env.example .env
 ```
 
-### Prepare the configuration
-
-Create the persistent configuration directory:
-
-```bash
-mkdir -p config
-```
-
-The default configuration is provided in `public/config/config.json`.
-
-At startup, `entrypoint.sh` copies the default configuration into the application directory without overwriting files that already exist.
-
-### Configure environment variables
-
-Create a local `.env` file containing the required settings:
-
-```dotenv
-OIDC_ISSUER=
-OIDC_CLIENT_ID=
-OIDC_CLIENT_SECRET=
-OIDC_REDIRECT_URI=
-SESSION_SECRET=
-
-KUMA_URL=
-KUMA_USERNAME=
-KUMA_PASSWORD=
-```
-
-Fill in the values for your own environment.
+Fill in `.env` for your own environment (see the [Configuration Reference](#-configuration-reference)).
 
 **Never commit this file or share its contents.**
 
-### Run the container
+### 3. Build and start
 
 ```bash
+docker compose up -d --build
+```
+
+On first start, the default configuration from `public/config/config.json` is copied to `./config` without overwriting existing files. Sessions are stored in `./data`.
+
+The application listens on port **4173**, bound to `127.0.0.1` by default in `docker-compose.yaml`: put your reverse proxy in front of it.
+
+<details>
+<summary>Without Docker Compose</summary>
+
+```bash
+docker build -t raidtech-hub:latest .
+
 docker run -d \
   --name raidtech-hub \
   --restart unless-stopped \
-  -p 4173:4173 \
+  -p 127.0.0.1:4173:4173 \
   -v "$(pwd)/config:/app/dist/config" \
+  -v "$(pwd)/data:/app/data" \
   --env-file .env \
   raidtech-hub:latest
 ```
 
-The application listens on port **4173**.
+</details>
+
+### Upgrading from an earlier version
+
+- Add the `./data` volume, otherwise sessions are lost when the container is recreated.
+- Services now have a stable `id`. Existing `config.json` files are migrated automatically on first start.
+- The container now runs Node as the unprivileged `node` user. The entrypoint fixes the ownership of the mounted `config` and `data` directories automatically.
 
 ## 🔐 Configuration Reference
 
+`.env.example` lists every variable with an example value.
+
 ### Authentication
 
-| Variable | Description |
-|---|---|
-| `OIDC_ISSUER` | Authentik OpenID Connect issuer URL |
-| `OIDC_CLIENT_ID` | OIDC application client ID |
-| `OIDC_CLIENT_SECRET` | OIDC client secret |
-| `OIDC_REDIRECT_URI` | Authentication callback URL |
-| `SESSION_SECRET` | Express session signing secret |
+| Variable | Required | Description |
+|---|---|---|
+| `OIDC_ISSUER` | yes | Authentik OpenID Connect issuer URL |
+| `OIDC_CLIENT_ID` | yes | OIDC application client ID |
+| `OIDC_CLIENT_SECRET` | yes | OIDC client secret |
+| `OIDC_REDIRECT_URI` | yes | Authentication callback URL (`https://<hub>/auth/callback`) |
+| `SESSION_SECRET` | yes | Express session signing secret (long random string) |
+| `ADMIN_GROUP` | no | Authentik group granting admin rights (default `Raidtech Hub Admins`) |
 
-All five variables are required for OIDC initialization.
+### Network
+
+| Variable | Default | Description |
+|---|---|---|
+| `TRUST_PROXY` | `1` | Number of reverse proxies in front of the Hub, a list of trusted addresses, or `false` if exposed directly |
+| `COOKIE_SECURE` | `true` | `true` (HTTPS only), `false` (local HTTP testing) or `auto` |
+| `PORT` | `4173` | Listening port |
 
 ### Uptime Kuma
 
-| Variable | Description |
-|---|---|
-| `KUMA_URL` | Uptime Kuma instance URL |
-| `KUMA_USERNAME` | Uptime Kuma username |
-| `KUMA_PASSWORD` | Uptime Kuma password |
+| Variable | Default | Description |
+|---|---|---|
+| `KUMA_URL` | | Uptime Kuma instance URL |
+| `KUMA_USERNAME` | | Uptime Kuma username |
+| `KUMA_PASSWORD` | | Uptime Kuma password |
+| `KUMA_PARENT_GROUP_ID` | `7` | ID of the Kuma `group` monitor that receives monitors created by the Hub |
+| `KUMA_STATUS_PAGE_SLUG` | `raidtech` | Slug of the public status page to synchronize |
+| `KUMA_STATUS_PAGE_GROUP` | `Raidtech Web Services` | Status page group where monitors are added |
 
-The monitoring integration requires these three variables.
+The URL and credentials are only required when a service has monitoring enabled.
+
+### Roadmap
+
+| Variable | Default | Description |
+|---|---|---|
+| `ROADMAP_URL` | `https://roadmap.raidtech.xyz` | ShipShipShip instance (origin only) |
 
 ### Configuration files
 
-The application reads its configuration from:
-
-```text
-/app/dist/config/config.json
-```
-
-The Docker image provides a default configuration through:
-
-```text
-public/config/config.json
-```
-
-For persistent configuration, mount a host directory at `/app/dist/config`.
+The application reads its configuration from `/app/dist/config/config.json`. Mount a host directory at `/app/dist/config` to keep it. The default configuration lives in `public/config/config.json`.
 
 ## 🐳 Docker Details
 
-The custom Docker image:
+The image is built in two stages:
 
-1. Uses Node.js 26 Alpine.
-2. Installs dependencies with `npm ci`.
-3. Builds the frontend with Vite.
-4. Initializes the configuration directory.
-5. Starts the Express backend.
+1. A build stage installs all dependencies and builds the frontend with Vite.
+2. The runtime stage (Node.js 26 Alpine) contains only production dependencies, the built frontend and the server.
 
-The container exposes port `4173`.
+At startup, `entrypoint.sh` initializes the configuration, fixes volume ownership, then starts the Express backend as the `node` user.
 
-### Health check
+The container exposes port `4173` and includes a health check against `http://127.0.0.1:4173/api/health`.
 
-The Docker image includes a health check against:
+## 🧑‍💻 Development
 
-```text
-http://127.0.0.1:4173/api/health
+```bash
+npm ci
+npm run build          # build the frontend into dist/
+npm run check          # syntax check of the server files
+npm run format         # format the code with Prettier
 ```
+
+The server code is split into:
+
+| Path | Role |
+|---|---|
+| `server.js` | Express bootstrap: security headers, sessions, routers |
+| `routes/` | `auth`, `services`, `kuma` and `roadmap` routes |
+| `lib/` | Settings, config storage, session store, OIDC and Uptime Kuma helpers |
+| `scripts/` | Maintenance scripts (`test-kuma-status.js`, syntax check) |
+
+CI runs the formatting check, the syntax check, the frontend build and a Docker build on every pull request.
 
 ## 💾 Backup & Version Control
 
@@ -260,13 +272,15 @@ Raidtech Hub is developed in the open and its source code is available in this p
 
 **Repository:** [raidoudou/raidtech-hub](https://github.com/raidoudou/raidtech-hub)
 
-Git is used to track changes and preserve the development history.
+Back up the `config` and `data` directories. Sensitive configuration, environment files and local runtime data are excluded through `.gitignore`.
 
-Sensitive configuration, environment files and local runtime data are excluded through `.gitignore`.
+## 🙏 Credits
+
+Raidtech Hub is a fork of [Honey](https://github.com/dani3l0/honey) by **dani3l0**, which provides the original dashboard interface. The Raidtech customizations are listed in [docs/CUSTOMIZATIONS.md](docs/CUSTOMIZATIONS.md).
 
 ## 📄 License
 
-Raidtech Hub is distributed under the [MIT License](LICENSE).
+The Raidtech changes are distributed under the [MIT License](LICENSE). The upstream Honey repository does not publish a license file: the code that comes from Honey remains the work of its author.
 
 ## 🧭 Project Vision
 
