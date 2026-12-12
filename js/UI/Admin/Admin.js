@@ -1,404 +1,389 @@
 import { showPage } from "../../Utils/DOMUtils"
 
-
 export default class Admin {
-        constructor(app) {
-                this.app = app
-                this.user = null
-                this.isAdmin = false
-                this.editMode = false
+    constructor(app) {
+        this.app = app
+        this.user = null
+        this.isAdmin = false
+        this.editMode = false
+    }
+
+    async init() {
+        try {
+            const response = await fetch("/api/auth/me", {
+                credentials: "same-origin"
+            })
+
+            if (!response.ok) return
+
+            const data = await response.json()
+
+            this.user = data.user || null
+            this.isAdmin = data.authenticated === true && data.isAdmin === true
+
+            this.updateProfileButton()
+
+            if (this.isAdmin) {
+                // Recharge les services depuis l'API pour disposer
+                // de leurs identifiants avant toute modification.
+                await this.refreshServices()
+                this.addServicesEditButton()
+            }
+        } catch (error) {
+            console.error("Admin initialization failed:", error)
         }
+    }
 
+    addServicesEditButton() {
+        const back = document.querySelector('.page[p="services"] .back')
 
-	
-        async init() {
-                try {
-                        const response = await fetch("/api/auth/me", {
-                                credentials: "same-origin"
-                        })
+        if (!back || document.querySelector("#admin-edit-toggle")) return
 
-                        if (!response.ok) return
+        const button = document.createElement("button")
+        button.id = "admin-edit-toggle"
+        button.className = "admin-edit-button"
+        button.type = "button"
+        button.title = "Activer le mode édition"
+        button.setAttribute("aria-label", "Activer le mode édition")
+        button.innerHTML = '<i class="admin-edit-icon">edit</i>'
 
-                        const data = await response.json()
+        button.addEventListener("click", event => {
+            event.preventDefault()
+            event.stopPropagation()
 
-                        this.user = data.user || null
-                        this.isAdmin = data.authenticated === true && data.isAdmin === true
+            this.editMode = !this.editMode
 
-                        this.updateProfileButton()
+            const icon = button.querySelector(".admin-edit-icon")
+            icon.textContent = this.editMode ? "close" : "edit"
 
-                        if (this.isAdmin) {
-                                // Recharge les services depuis l'API pour disposer
-                                // de leurs identifiants avant toute modification.
-                                await this.refreshServices()
-                                this.addServicesEditButton()
-                        }
-                }
-                catch (error) {
-                        console.error("Admin initialization failed:", error)
-                }
-        }
+            button.title = this.editMode ? "Quitter le mode édition" : "Activer le mode édition"
 
-        addServicesEditButton() {
-                const back = document.querySelector('.page[p="services"] .back')
+            button.setAttribute("aria-label", button.title)
 
-                if (!back || document.querySelector("#admin-edit-toggle")) return
+            document.body.classList.toggle("admin-edit-mode", this.editMode)
 
-                const button = document.createElement("button")
-                button.id = "admin-edit-toggle"
-                button.className = "admin-edit-button"
-                button.type = "button"
-                button.title = "Activer le mode édition"
-                button.setAttribute("aria-label", "Activer le mode édition")
-                button.innerHTML = '<i class="admin-edit-icon">edit</i>'
-
-                button.addEventListener("click", event => {
-                        event.preventDefault()
-                        event.stopPropagation()
-
-                        this.editMode = !this.editMode
-
-                        const icon = button.querySelector(".admin-edit-icon")
-                        icon.textContent = this.editMode ? "close" : "edit"
-
-                        button.title = this.editMode
-                                ? "Quitter le mode édition"
-                                : "Activer le mode édition"
-
-                        button.setAttribute("aria-label", button.title)
-
-                        document.body.classList.toggle("admin-edit-mode", this.editMode)
-
-                        this.app.drawer.importApps()
-                        this.updateAddButton()
-                })
-
-                back.appendChild(button)
-        }
-
-
-        updateAddButton() {
-                let button = document.querySelector("#admin-add-service")
-
-                if (!this.editMode) {
-                        button?.remove()
-                        return
-                }
-
-                if (button) return
-
-                const applist = document.querySelector("#app-list")
-                if (!applist) return
-
-                button = document.createElement("button")
-                button.id = "admin-add-service"
-                button.type = "button"
-                button.textContent = "+ Ajouter un service"
-
-                button.addEventListener("click", () => this.editService())
-
-                applist.insertAdjacentElement("afterend", button)
-        }
-
-	
-async saveServiceOrder(order) {
-    if (!this.isAdmin || !this.editMode) return false
-
-    try {
-        const response = await fetch("/api/services/reorder", {
-            method: "PUT",
-            credentials: "same-origin",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ order })
+            this.app.drawer.importApps()
+            this.updateAddButton()
         })
 
-        const result = await response.json()
-
-        if (!response.ok) {
-            throw new Error(result.error || "Impossible de réorganiser les services")
-        }
-
-        await this.refreshServices()
-        return true
-
-    } catch (error) {
-        console.error("Service reorder failed:", error)
-        alert(error.message || "Impossible de sauvegarder le nouvel ordre.")
-        await this.refreshServices()
-        return false
+        back.appendChild(button)
     }
-}
 
+    updateAddButton() {
+        let button = document.querySelector("#admin-add-service")
 
-        async refreshServices() {
-                try {
-                        const response = await fetch("/api/services", {
-                                credentials: "same-origin"
-                        })
-
-                        if (!response.ok) {
-                                throw new Error("Impossible de récupérer les services")
-                        }
-
-                        const services = await response.json()
-
-                        this.app.config.config.services = services
-
-                        this.app.drawer.importApps()
-
-                        this.updateAddButton()
-
-                        this.app.more.overview.initPrivacyBoxes()
-
-                        return true
-                }
-                catch (error) {
-                        console.error("Service refresh failed:", error)
-                        alert("Impossible d'actualiser les services.")
-                        return false
-                }
+        if (!this.editMode) {
+            button?.remove()
+            return
         }
 
-        findService(id) {
-                return this.app.config.getServices().find(service => service.id === id)
+        if (button) return
+
+        const applist = document.querySelector("#app-list")
+        if (!applist) return
+
+        button = document.createElement("button")
+        button.id = "admin-add-service"
+        button.type = "button"
+        button.textContent = "+ Ajouter un service"
+
+        button.addEventListener("click", () => this.editService())
+
+        applist.insertAdjacentElement("afterend", button)
+    }
+
+    async saveServiceOrder(order) {
+        if (!this.isAdmin || !this.editMode) return false
+
+        try {
+            const response = await fetch("/api/services/reorder", {
+                method: "PUT",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ order })
+            })
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                throw new Error(result.error || "Impossible de réorganiser les services")
+            }
+
+            await this.refreshServices()
+            return true
+        } catch (error) {
+            console.error("Service reorder failed:", error)
+            alert(error.message || "Impossible de sauvegarder le nouvel ordre.")
+            await this.refreshServices()
+            return false
+        }
+    }
+
+    async refreshServices() {
+        try {
+            const response = await fetch("/api/services", {
+                credentials: "same-origin"
+            })
+
+            if (!response.ok) {
+                throw new Error("Impossible de récupérer les services")
+            }
+
+            const services = await response.json()
+
+            this.app.config.config.services = services
+
+            this.app.drawer.importApps()
+
+            this.updateAddButton()
+
+            this.app.more.overview.initPrivacyBoxes()
+
+            return true
+        } catch (error) {
+            console.error("Service refresh failed:", error)
+            alert("Impossible d'actualiser les services.")
+            return false
+        }
+    }
+
+    findService(id) {
+        return this.app.config.getServices().find(service => service.id === id)
+    }
+
+    async saveService(service, id = null) {
+        try {
+            const isNew = id === null
+
+            const response = await fetch(
+                isNew ? "/api/services" : `/api/services/${encodeURIComponent(id)}`,
+                {
+                    method: isNew ? "POST" : "PUT",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(service)
+                }
+            )
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                throw new Error(result.error || "Erreur de sauvegarde")
+            }
+
+            await this.refreshServices()
+
+            return true
+        } catch (error) {
+            console.error("Service save failed:", error)
+            alert(error.message || "Impossible de sauvegarder le service.")
+            return false
+        }
+    }
+
+    async editService(id = null) {
+        if (!this.isAdmin || !this.editMode) return
+
+        const service = id === null ? { name: "", desc: "", href: "", icon: "" } : this.findService(id)
+
+        if (!service) return
+
+        const dialog = document.createElement("dialog")
+        dialog.className = "admin-service-dialog"
+
+        const title = document.createElement("h2")
+        title.textContent = id === null ? "Ajouter un service" : "Modifier le service"
+
+        const form = document.createElement("form")
+        form.method = "dialog"
+
+        const fields = [
+            { name: "name", label: "Nom", value: service.name, required: true },
+            { name: "desc", label: "Description", value: service.desc, required: true },
+            { name: "href", label: "Adresse URL", value: service.href, required: true },
+            { name: "icon", label: "URL de l'icône", value: service.icon, required: true }
+        ]
+
+        for (const field of fields) {
+            const label = document.createElement("label")
+            label.textContent = field.label
+
+            const input = document.createElement("input")
+            input.name = field.name
+            input.value = field.value || ""
+            input.required = field.required
+            input.type = field.name === "href" || field.name === "icon" ? "url" : "text"
+
+            label.appendChild(input)
+            form.appendChild(label)
         }
 
-        async saveService(service, id = null) {
-                try {
-                        const isNew = id === null
+        // Option de surveillance Uptime Kuma
+        const kumaLabel = document.createElement("label")
+        kumaLabel.className = "admin-kuma-option"
 
-                        const response = await fetch(
-                                isNew ? "/api/services" : `/api/services/${encodeURIComponent(id)}`,
-                                {
-                                        method: isNew ? "POST" : "PUT",
-                                        credentials: "same-origin",
-                                        headers: {
-                                                "Content-Type": "application/json"
-                                        },
-                                        body: JSON.stringify(service)
-                                }
-                        )
+        const kumaCheckbox = document.createElement("input")
+        kumaCheckbox.type = "checkbox"
+        kumaCheckbox.checked = service.uptimeKuma?.enabled === true
 
-                        const result = await response.json()
+        const kumaText = document.createElement("span")
+        kumaText.textContent = "Surveiller avec Uptime Kuma"
 
-                        if (!response.ok) {
-                                throw new Error(result.error || "Erreur de sauvegarde")
-                        }
+        kumaLabel.append(kumaCheckbox, kumaText)
+        form.appendChild(kumaLabel)
 
-                        await this.refreshServices()
+        const actions = document.createElement("div")
+        actions.className = "admin-dialog-actions"
 
-                        return true
-                }
-                catch (error) {
-                        console.error("Service save failed:", error)
-                        alert(error.message || "Impossible de sauvegarder le service.")
-                        return false
-                }
-        }
+        const cancel = document.createElement("button")
+        cancel.type = "button"
+        cancel.textContent = "Annuler"
+        cancel.addEventListener("click", () => dialog.close())
 
-        async editService(id = null) {
-                if (!this.isAdmin || !this.editMode) return
+        const save = document.createElement("button")
+        save.type = "submit"
+        save.textContent = "Enregistrer"
 
-                const service = id === null
-                        ? { name: "", desc: "", href: "", icon: "" }
-                        : this.findService(id)
+        actions.append(cancel, save)
+        form.appendChild(actions)
 
-                if (!service) return
+        form.addEventListener("submit", async event => {
+            event.preventDefault()
 
-                const dialog = document.createElement("dialog")
-                dialog.className = "admin-service-dialog"
+            const data = Object.fromEntries(new FormData(form))
 
-                const title = document.createElement("h2")
-                title.textContent = id === null
-                        ? "Ajouter un service"
-                        : "Modifier le service"
+            data.uptimeKuma = {
+                enabled: kumaCheckbox.checked
+            }
 
-                const form = document.createElement("form")
-                form.method = "dialog"
+            save.disabled = true
+            save.textContent = "Enregistrement..."
 
-                const fields = [
-                        { name: "name", label: "Nom", value: service.name, required: true },
-                        { name: "desc", label: "Description", value: service.desc, required: true },
-                        { name: "href", label: "Adresse URL", value: service.href, required: true },
-                        { name: "icon", label: "URL de l'icône", value: service.icon, required: true }
-                ]
+            const success = await this.saveService(data, id)
 
-                for (const field of fields) {
-                        const label = document.createElement("label")
-                        label.textContent = field.label
-
-                        const input = document.createElement("input")
-                        input.name = field.name
-                        input.value = field.value || ""
-                        input.required = field.required
-                        input.type = field.name === "href" || field.name === "icon"
-                                ? "url"
-                                : "text"
-
-                        label.appendChild(input)
-                        form.appendChild(label)
-                }
-
-                // Option de surveillance Uptime Kuma
-                const kumaLabel = document.createElement("label")
-                kumaLabel.className = "admin-kuma-option"
-
-                const kumaCheckbox = document.createElement("input")
-                kumaCheckbox.type = "checkbox"
-                kumaCheckbox.checked = service.uptimeKuma?.enabled === true
-
-                const kumaText = document.createElement("span")
-                kumaText.textContent = "Surveiller avec Uptime Kuma"
-
-                kumaLabel.append(kumaCheckbox, kumaText)
-                form.appendChild(kumaLabel)
-
-                const actions = document.createElement("div")
-                actions.className = "admin-dialog-actions"
-
-                const cancel = document.createElement("button")
-                cancel.type = "button"
-                cancel.textContent = "Annuler"
-                cancel.addEventListener("click", () => dialog.close())
-
-                const save = document.createElement("button")
-                save.type = "submit"
+            if (success) {
+                dialog.close()
+            } else {
+                save.disabled = false
                 save.textContent = "Enregistrer"
+            }
+        })
 
-                actions.append(cancel, save)
-                form.appendChild(actions)
+        dialog.append(title, form)
+        document.body.appendChild(dialog)
 
-                form.addEventListener("submit", async event => {
-                        event.preventDefault()
+        dialog.addEventListener("close", () => dialog.remove(), { once: true })
 
-                        const data = Object.fromEntries(new FormData(form))
+        dialog.showModal()
+    }
 
-                        data.uptimeKuma = {
-                                enabled: kumaCheckbox.checked
-                        }
+    async deleteService(id) {
+        if (!this.isAdmin || !this.editMode) return
 
-                        save.disabled = true
-                        save.textContent = "Enregistrement..."
+        const service = this.findService(id)
+        if (!service) return
 
-                        const success = await this.saveService(data, id)
-
-                        if (success) {
-                                dialog.close()
-                        } else {
-                                save.disabled = false
-                                save.textContent = "Enregistrer"
-                        }
-                })
-
-                dialog.append(title, form)
-                document.body.appendChild(dialog)
-
-                dialog.addEventListener("close", () => dialog.remove(), { once: true })
-
-                dialog.showModal()
+        if (!confirm(`Voulez-vous vraiment supprimer "${service.name}" ?`)) {
+            return
         }
 
-        async deleteService(id) {
-                if (!this.isAdmin || !this.editMode) return
+        try {
+            const response = await fetch(`/api/services/${encodeURIComponent(id)}`, {
+                method: "DELETE",
+                credentials: "same-origin"
+            })
 
-                const service = this.findService(id)
-                if (!service) return
+            const result = await response.json()
 
-                if (!confirm(`Voulez-vous vraiment supprimer "${service.name}" ?`)) {
-                        return
-                }
+            if (!response.ok) {
+                throw new Error(result.error || "Erreur de suppression")
+            }
 
-                try {
-                        const response = await fetch(`/api/services/${encodeURIComponent(id)}`, {
-                                method: "DELETE",
-                                credentials: "same-origin"
-                        })
+            await this.refreshServices()
+        } catch (error) {
+            console.error("Service deletion failed:", error)
+            alert(error.message || "Impossible de supprimer le service.")
+        }
+    }
 
-                        const result = await response.json()
+    updateProfileButton() {
+        const button = document.querySelector("#profile-button")
+        if (!button) return
 
-                        if (!response.ok) {
-                                throw new Error(result.error || "Erreur de suppression")
-                        }
+        const icon = button.querySelector("i")
+        if (!icon) return
 
-                        await this.refreshServices()
-                }
-                catch (error) {
-                        console.error("Service deletion failed:", error)
-                        alert(error.message || "Impossible de supprimer le service.")
-                }
+        icon.textContent = this.isAdmin ? "admin_panel_settings" : "person"
+        button.title = this.isAdmin
+            ? "Profil administrateur"
+            : this.user
+              ? "Profil utilisateur"
+              : "Connexion administrateur"
+
+        button.setAttribute("aria-label", button.title)
+
+        button.onclick = () => {
+            if (!this.user) {
+                window.location.href = "/auth/login"
+                return
+            }
+
+            this.toggleProfileMenu()
+        }
+    }
+
+    toggleProfileMenu() {
+        const existing = document.querySelector("#profile-menu")
+
+        if (existing) {
+            existing.remove()
+            return
         }
 
-        updateProfileButton() {
-                const button = document.querySelector("#profile-button")
-                if (!button) return
+        const menu = document.createElement("div")
+        menu.id = "profile-menu"
 
-                const icon = button.querySelector("i")
-                if (!icon) return
+        const status = document.createElement("div")
+        status.className = "profile-menu-status"
+        status.textContent = this.isAdmin ? "Administrateur" : "Utilisateur"
 
-                icon.textContent = this.isAdmin ? "admin_panel_settings" : "person"
-                button.title = this.isAdmin
-                        ? "Profil administrateur"
-                        : this.user ? "Profil utilisateur" : "Connexion administrateur"
+        menu.appendChild(status)
 
-                button.setAttribute("aria-label", button.title)
-
-                button.onclick = () => {
-                        if (!this.user) {
-                                window.location.href = "/auth/login"
-                                return
-                        }
-
-                        this.toggleProfileMenu()
-                }
+        if (this.isAdmin) {
+            const admin = document.createElement("button")
+            admin.type = "button"
+            admin.textContent = "Gestion des services"
+            admin.addEventListener("click", () => {
+                menu.remove()
+                showPage("services")
+            })
+            menu.appendChild(admin)
         }
 
-        toggleProfileMenu() {
-                const existing = document.querySelector("#profile-menu")
+        const logout = document.createElement("button")
+        logout.type = "button"
+        logout.textContent = "Se déconnecter"
+        logout.addEventListener("click", () => {
+            window.location.href = "/auth/logout"
+        })
 
-                if (existing) {
-                        existing.remove()
-                        return
-                }
+        menu.appendChild(logout)
+        document.body.appendChild(menu)
 
-                const menu = document.createElement("div")
-                menu.id = "profile-menu"
-
-                const status = document.createElement("div")
-                status.className = "profile-menu-status"
-                status.textContent = this.isAdmin ? "Administrateur" : "Utilisateur"
-
-                menu.appendChild(status)
-
-                if (this.isAdmin) {
-                        const admin = document.createElement("button")
-                        admin.type = "button"
-                        admin.textContent = "Gestion des services"
-                        admin.addEventListener("click", () => {
-                                menu.remove()
-                                showPage("services")
-                        })
-                        menu.appendChild(admin)
-                }
-
-                const logout = document.createElement("button")
-                logout.type = "button"
-                logout.textContent = "Se déconnecter"
-                logout.addEventListener("click", () => {
-                        window.location.href = "/auth/logout"
-                })
-
-                menu.appendChild(logout)
-                document.body.appendChild(menu)
-
-                const closeMenu = event => {
-                        if (!menu.contains(event.target) &&
-                            !document.querySelector("#profile-button")?.contains(event.target)) {
-                                menu.remove()
-                                document.removeEventListener("click", closeMenu)
-                        }
-                }
-
-                setTimeout(() => document.addEventListener("click", closeMenu), 0)
+        const closeMenu = event => {
+            if (
+                !menu.contains(event.target) &&
+                !document.querySelector("#profile-button")?.contains(event.target)
+            ) {
+                menu.remove()
+                document.removeEventListener("click", closeMenu)
+            }
         }
+
+        setTimeout(() => document.addEventListener("click", closeMenu), 0)
+    }
 }

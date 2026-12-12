@@ -213,7 +213,12 @@ export function roadmapRouter() {
                 fetchRoadmapAPI(req, `/events/${id}/reactions/me`)
             ])
 
-            if (vote.status < 200 || vote.status >= 300 || reactions.status < 200 || reactions.status >= 300) {
+            if (
+                vote.status < 200 ||
+                vote.status >= 300 ||
+                reactions.status < 200 ||
+                reactions.status >= 300
+            ) {
                 return res.status(502).json({ error: "Impossible de récupérer votre état Roadmap" })
             }
 
@@ -228,19 +233,23 @@ export function roadmapRouter() {
         }
     })
 
-    router.post("/api/roadmap/:id/vote", writeProtection({ maxActions: 3, cooldown: 2000 }), async (req, res) => {
-        if (!validRoadmapEventId(req.params.id)) return invalidId(res)
+    router.post(
+        "/api/roadmap/:id/vote",
+        writeProtection({ maxActions: 3, cooldown: 2000 }),
+        async (req, res) => {
+            if (!validRoadmapEventId(req.params.id)) return invalidId(res)
 
-        try {
-            const id = encodeURIComponent(req.params.id)
-            const result = await fetchRoadmapAPI(req, `/events/${id}/vote`, { method: "POST" })
-            if (result.status >= 200 && result.status < 300) cacheExpiresAt = 0
-            return res.status(result.status).json(result.data)
-        } catch (error) {
-            console.error("Roadmap vote unavailable:", error.message)
-            return res.status(502).json({ error: "Vote temporairement indisponible" })
+            try {
+                const id = encodeURIComponent(req.params.id)
+                const result = await fetchRoadmapAPI(req, `/events/${id}/vote`, { method: "POST" })
+                if (result.status >= 200 && result.status < 300) cacheExpiresAt = 0
+                return res.status(result.status).json(result.data)
+            } catch (error) {
+                console.error("Roadmap vote unavailable:", error.message)
+                return res.status(502).json({ error: "Vote temporairement indisponible" })
+            }
         }
-    })
+    )
 
     router.post(
         "/api/roadmap/:id/reactions",

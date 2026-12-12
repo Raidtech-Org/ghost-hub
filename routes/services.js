@@ -170,7 +170,9 @@ export function servicesRouter() {
                     await writeConfig(config)
                 } catch (error) {
                     if (createdMonitorId !== null) {
-                        console.error(`Monitor Kuma ${createdMonitorId} created but Honey config save failed.`)
+                        console.error(
+                            `Monitor Kuma ${createdMonitorId} created but Honey config save failed.`
+                        )
                     }
                     throw error
                 }
@@ -233,7 +235,9 @@ export function servicesRouter() {
                     await writeConfig(config)
                 } catch (error) {
                     if (createdMonitorId !== null) {
-                        console.error(`Monitor Kuma ${createdMonitorId} created but Honey config save failed.`)
+                        console.error(
+                            `Monitor Kuma ${createdMonitorId} created but Honey config save failed.`
+                        )
                     }
                     throw error
                 }

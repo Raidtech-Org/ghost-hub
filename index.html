@@ -1,133 +1,142 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-	<link rel="icon" id="favicon">
-	<link rel="apple-touch-icon" id="apple-touch-icon">
-	<link rel="stylesheet" type="text/css" href="css/main.css">
-	<script src="js/main.js" type="module"></script>
-</head>
-<body>
-	<div id="background"></div>
-	<div class="main">
-
-		<!-- Home page -->
-		<div class="page home" p="home">
-			<div class="wrapper">
-				<div class="home">
-					<img class="appicon">
-					<div class="appname"></div>
-					<div class="appdesc"></div>
-				</div>
-				<div class="buttons">
-					<div id="theme-switcher">
-						<i>&nbsp;</i>
-						<div class="text">Theme</div>
-					</div>
-					<div t="services">
-						<i>apps</i>
-						<div class="text">Services</div>
-					</div>
-					<div t="roadmap">
-                                                <i>rocket_launch</i>
-                                                <div class="text">Roadmap</div>
-                                        </div>
-                                        <div t="more">
-						<i>more</i>
-						<div class="text">More</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<!-- App list -->
-		<div class="page" p="services">
-			<div class="back"><i></i></div>
-			<div class="wrapper">
-				<div class="header">
-					<i>apps</i>
-					<div class="text">Services</div>
-				</div>
-				<div class="boxes" id="app-list"></div>
-			</div>
-		</div>
-
-		                <!-- Raidtech Roadmap -->
-                <div class="page roadmap-page" p="roadmap">
-                        <div class="back"><i></i></div>
-                        <div class="wrapper">
-                                <div class="header roadmap-header">
-                                        <i>rocket_launch</i>
-                                        <a class="text" href="https://roadmap.raidtech.xyz/" target="_blank" rel="noopener noreferrer">Raidtech Roadmap</a>
-                                        <button class="roadmap-refresh" id="roadmap-refresh" type="button" title="Actualiser">
-                                                <i>refresh</i>
-                                        </button>
-                                </div>
-
-                                <div class="roadmap-intro">
-                                        Découvrez les nouveautés, les améliorations et les prochaines évolutions de Raidtech.
-                                </div>
-
-                                <div class="roadmap-stats" id="roadmap-stats">
-                                        <div class="roadmap-stat">
-                                                <strong id="roadmap-count-released">0</strong>
-                                                <span>Released</span>
-                                        </div>
-                                        <div class="roadmap-stat">
-                                                <strong id="roadmap-count-feedback">0</strong>
-                                                <span>Feedback</span>
-                                        </div>
-                                        <div class="roadmap-stat">
-                                                <strong id="roadmap-count-upcoming">0</strong>
-                                                <span>Upcoming</span>
-                                        </div>
-                                </div>
-
-                                <div class="roadmap-filters" id="roadmap-filters">
-    <button type="button" class="active" data-status="Released">Released</button>
-    <button type="button" data-status="Upcoming">Upcoming</button>
-    <button type="button" data-status="Feedback Status">Feedback</button>
-</div>
-
-                                <div class="roadmap-updated" id="roadmap-updated"></div>
-
-                                <div class="roadmap-events" id="roadmap-events" aria-live="polite">
-                                        <div class="roadmap-message">Chargement de la Roadmap...</div>
-                                </div>
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+        />
+        <link rel="icon" id="favicon" />
+        <link rel="apple-touch-icon" id="apple-touch-icon" />
+        <link rel="stylesheet" type="text/css" href="css/main.css" />
+        <script src="js/main.js" type="module"></script>
+    </head>
+    <body>
+        <div id="background"></div>
+        <div class="main">
+            <!-- Home page -->
+            <div class="page home" p="home">
+                <div class="wrapper">
+                    <div class="home">
+                        <img class="appicon" />
+                        <div class="appname"></div>
+                        <div class="appdesc"></div>
+                    </div>
+                    <div class="buttons">
+                        <div id="theme-switcher">
+                            <i>&nbsp;</i>
+                            <div class="text">Theme</div>
                         </div>
+                        <div t="services">
+                            <i>apps</i>
+                            <div class="text">Services</div>
+                        </div>
+                        <div t="roadmap">
+                            <i>rocket_launch</i>
+                            <div class="text">Roadmap</div>
+                        </div>
+                        <div t="more">
+                            <i>more</i>
+                            <div class="text">More</div>
+                        </div>
+                    </div>
                 </div>
+            </div>
 
-                <!-- More -->
-		<div class="page" p="more">
-			<div class="back"><i></i></div>
-			<div class="wrapper">
-				<div class="subswitch">
-					<div>Overview</div>
-					<div>Settings</div>
-				</div>
-				<div class="subpages">
+            <!-- App list -->
+            <div class="page" p="services">
+                <div class="back"><i></i></div>
+                <div class="wrapper">
+                    <div class="header">
+                        <i>apps</i>
+                        <div class="text">Services</div>
+                    </div>
+                    <div class="boxes" id="app-list"></div>
+                </div>
+            </div>
 
-					<!-- Overview -->
-					<div>
-						<div class="overview">
-							<i>rocket_launch</i>
-							<div>
-								<div class="big"></div>
-								<div class="small"></div>
-							</div>
-						</div>
-						<div class="privacy-boxes"></div>
-					</div>
+            <!-- Raidtech Roadmap -->
+            <div class="page roadmap-page" p="roadmap">
+                <div class="back"><i></i></div>
+                <div class="wrapper">
+                    <div class="header roadmap-header">
+                        <i>rocket_launch</i>
+                        <a
+                            class="text"
+                            href="https://roadmap.raidtech.xyz/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >Raidtech Roadmap</a
+                        >
+                        <button class="roadmap-refresh" id="roadmap-refresh" type="button" title="Actualiser">
+                            <i>refresh</i>
+                        </button>
+                    </div>
 
-					<!-- Settings -->
-					<div>
-						<div id="no-cookies">WARNING: due to blocked cookies, all settings will be lost after page reload</div>
-						<div id="settings"></div>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-</body>
+                    <div class="roadmap-intro">
+                        Découvrez les nouveautés, les améliorations et les prochaines évolutions de Raidtech.
+                    </div>
+
+                    <div class="roadmap-stats" id="roadmap-stats">
+                        <div class="roadmap-stat">
+                            <strong id="roadmap-count-released">0</strong>
+                            <span>Released</span>
+                        </div>
+                        <div class="roadmap-stat">
+                            <strong id="roadmap-count-feedback">0</strong>
+                            <span>Feedback</span>
+                        </div>
+                        <div class="roadmap-stat">
+                            <strong id="roadmap-count-upcoming">0</strong>
+                            <span>Upcoming</span>
+                        </div>
+                    </div>
+
+                    <div class="roadmap-filters" id="roadmap-filters">
+                        <button type="button" class="active" data-status="Released">Released</button>
+                        <button type="button" data-status="Upcoming">Upcoming</button>
+                        <button type="button" data-status="Feedback Status">Feedback</button>
+                    </div>
+
+                    <div class="roadmap-updated" id="roadmap-updated"></div>
+
+                    <div class="roadmap-events" id="roadmap-events" aria-live="polite">
+                        <div class="roadmap-message">Chargement de la Roadmap...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- More -->
+            <div class="page" p="more">
+                <div class="back"><i></i></div>
+                <div class="wrapper">
+                    <div class="subswitch">
+                        <div>Overview</div>
+                        <div>Settings</div>
+                    </div>
+                    <div class="subpages">
+                        <!-- Overview -->
+                        <div>
+                            <div class="overview">
+                                <i>rocket_launch</i>
+                                <div>
+                                    <div class="big"></div>
+                                    <div class="small"></div>
+                                </div>
+                            </div>
+                            <div class="privacy-boxes"></div>
+                        </div>
+
+                        <!-- Settings -->
+                        <div>
+                            <div id="no-cookies">
+                                WARNING: due to blocked cookies, all settings will be lost after page reload
+                            </div>
+                            <div id="settings"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
 </html>

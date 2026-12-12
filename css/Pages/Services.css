@@ -1,103 +1,113 @@
 .boxes {
-	display: flex;
-	flex: 1 1 0;
-	flex-wrap: wrap;
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
 }
 
 .box {
-	min-width: 292px;
-	flex: 1;
-	margin: 2px;
-	border-radius: 20px;
-	padding: 8px;
-	display: flex;
-	align-items: center;
-	text-align: left;
-	text-decoration: none;
-	color: inherit;
-	transition: background .22s ease, transform .22s ease, box-shadow .22s ease;
+    min-width: 292px;
+    flex: 1;
+    margin: 2px;
+    border-radius: 20px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    transition:
+        background 0.22s ease,
+        transform 0.22s ease,
+        box-shadow 0.22s ease;
 }
 
 .box:hover {
-	background: var(--hover);
+    background: var(--hover);
 }
 
 @media (hover: hover) and (pointer: fine) {
-	.box:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 8px 22px #0002, inset 0 0 0 1px var(--hover);
-	}
+    .box:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            0 8px 22px #0002,
+            inset 0 0 0 1px var(--hover);
+    }
 
-	body.dark .box:hover {
-		box-shadow: 0 8px 24px #0003, 0 0 18px #58a6ff18, inset 0 0 0 1px #8bcaff18;
-	}
+    body.dark .box:hover {
+        box-shadow:
+            0 8px 24px #0003,
+            0 0 18px #58a6ff18,
+            inset 0 0 0 1px #8bcaff18;
+    }
 
-	.box:hover img {
-		transform: scale(1.045);
-	}
+    .box:hover img {
+        transform: scale(1.045);
+    }
 }
 
 .box:focus-visible {
-	outline: 2px solid #68AFFF;
-	outline-offset: 2px;
+    outline: 2px solid #68afff;
+    outline-offset: 2px;
 }
 
 .box i {
-	font-size: 24px;
-	padding: 20px;
-	background: hsl(var(--color), 100%, 89%);
-	color: hsl(var(--color), 100%, 35%);
-	border-radius: 100px;
-	margin: 2px 12px 2px 2px;
+    font-size: 24px;
+    padding: 20px;
+    background: hsl(var(--color), 100%, 89%);
+    color: hsl(var(--color), 100%, 35%);
+    border-radius: 100px;
+    margin: 2px 12px 2px 2px;
 }
 
 a.box {
-	cursor: pointer;
-	padding: 14px;
+    cursor: pointer;
+    padding: 14px;
 }
 
 .box img {
-	transition: transform .22s ease;
-	width: 64px;
-	height: 64px;
-	object-fit: cover;
-	margin-right: 12px;
+    transition: transform 0.22s ease;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    margin-right: 12px;
 }
 
 .box .name {
-	position: relative;
-	font-size: 18px;
+    position: relative;
+    font-size: 18px;
 }
 
 .box.pingdot .name {
-	padding-left: 16px;
+    padding-left: 16px;
 }
 
 .box.pingdot .name::before {
-	content: " ";
-	position: absolute;
-	width: 6px;
-	height: 6px;
-	border-radius: 6px;
-	top: 50%;
-	left: 0;
-	transform: translateY(-50%);
-	background: #888;
-	transition: background .2s, box-shadow .8s;
+    content: " ";
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 6px;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    background: #888;
+    transition:
+        background 0.2s,
+        box-shadow 0.8s;
 }
 .box.pingdot.up .name::before {
-	background: #0F8;
-	box-shadow: 0 0 12px #0F8;
+    background: #0f8;
+    box-shadow: 0 0 12px #0f8;
 }
 .box.pingdot.down .name::before {
-	background: #F35;
-	box-shadow: 0 0 12px #F35;
+    background: #f35;
+    box-shadow: 0 0 12px #f35;
 }
 .box.pingdot.error .name::before {
-	background: #F82;
-	box-shadow: 0 0 12px #F82;
+    background: #f82;
+    box-shadow: 0 0 12px #f82;
 }
 
 .box .desc {
-	opacity: .6;
+    opacity: 0.6;
 }
