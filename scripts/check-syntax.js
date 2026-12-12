@@ -1,5 +1,5 @@
-// Vérifie la syntaxe des fichiers JavaScript du serveur (node --check).
-// Usage : npm run check
+// Check the syntax of the server JavaScript files (node --check).
+// Usage: npm run check
 
 import { spawnSync } from "node:child_process"
 import { readdirSync } from "node:fs"

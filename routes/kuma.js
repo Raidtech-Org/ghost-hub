@@ -1,4 +1,4 @@
-// Diagnostic et association Uptime Kuma (administrateurs uniquement)
+// Uptime Kuma diagnostics and association (admins only)
 
 import { Router } from "express"
 import { withConfigLock, readConfigWithIds, writeConfig } from "../lib/config-store.js"
@@ -29,7 +29,7 @@ export function kumaRouter() {
         }
     })
 
-    // Association des monitors Kuma déjà existants
+    // Associate existing Kuma monitors
     router.post("/api/uptime-kuma/associate-existing", requireSameOrigin, requireAdmin, async (req, res) => {
         try {
             const result = await withConfigLock(async () => {
@@ -101,7 +101,7 @@ export function kumaRouter() {
         }
     })
 
-    // Diagnostic des correspondances Honey / Uptime Kuma
+    // Diagnose Honey / Uptime Kuma matches
     router.get("/api/uptime-kuma/matches", requireAdmin, async (req, res) => {
         try {
             const config = await withConfigLock(readConfigWithIds)

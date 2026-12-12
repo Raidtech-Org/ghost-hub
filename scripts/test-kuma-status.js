@@ -1,5 +1,5 @@
-// Vérifie la connexion à Uptime Kuma et la lecture de la Status Page.
-// Usage : node --env-file=.env scripts/test-kuma-status.js
+// Check the Uptime Kuma connection and the status page read.
+// Usage: node --env-file=.env scripts/test-kuma-status.js
 import { connectUptimeKuma, disconnectUptimeKuma, getUptimeKumaStatusPage } from "../lib/uptime-kuma.js"
 
 let connection

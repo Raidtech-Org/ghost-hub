@@ -1,9 +1,9 @@
-# Dépendances et fichiers générés
+# Dependencies and generated files
 node_modules/
 dist/
 
-# Configurations et données locales (à la racine uniquement :
-# public/config/config.json est la configuration par défaut versionnée)
+# Local configuration and data (repository root only:
+# public/config/config.json is the tracked default configuration)
 /config/
 /test-config/
 /data/
@@ -11,7 +11,7 @@ dist/
 *.log
 *.pid
 
-# Secrets et variables d'environnement
+# Secrets and environment variables
 .env
 .env.*
 !.env.example
@@ -19,11 +19,11 @@ dist/
 *.key
 secrets/
 
-# Fichiers système
+# System files
 .DS_Store
 Thumbs.db
 
-# Anciennes versions et sauvegardes locales
+# Old versions and local backups
 *.backup
 *.backup-*
 *.before-*

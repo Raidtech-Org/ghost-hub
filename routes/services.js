@@ -1,7 +1,7 @@
-// Gestion des services. Chaque service est désigné par un identifiant
-// stable (UUID) et non plus par sa position dans la liste : une modification
-// ou une suppression vise toujours le bon service, même si la liste a changé
-// entre-temps. Toutes les écritures passent par withConfigLock.
+// Service management. Each service is addressed by a stable id (UUID)
+// instead of its position in the list: an edit or a deletion
+// always targets the right service, even if the list changed
+// in the meantime. Every write goes through withConfigLock.
 
 import { Router } from "express"
 import { randomUUID } from "node:crypto"
@@ -9,9 +9,9 @@ import { withConfigLock, readConfigWithIds, writeConfig } from "../lib/config-st
 import { requireAdmin, requireSameOrigin } from "../lib/middleware.js"
 import { ensureKumaAssociation, removeManagedMonitor, isManagedMonitor } from "../lib/kuma.js"
 
-// Valide une URL http(s) et renvoie sa forme normalisée (URL.href).
-// Stocker la forme normalisée garantit qu'aucun caractère spécial brut
-// (guillemets, chevrons...) n'atteint config.json.
+// Validate an http(s) URL and return its normalized form (URL.href).
+// Storing the normalized form ensures that no raw special character
+// (quotes, angle brackets...) reaches config.json.
 function normalizeHttpUrl(value) {
     try {
         const url = new URL(value)
@@ -21,7 +21,7 @@ function normalizeHttpUrl(value) {
     }
 }
 
-// Validation du format des services
+// Service format validation
 function validateService(body) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
         return null
@@ -103,7 +103,7 @@ export function servicesRouter() {
     const router = Router()
     const writeGuards = [requireSameOrigin, requireAdmin]
 
-    // Lecture publique des services
+    // Public read of the services
     router.get("/api/services", async (req, res) => {
         try {
             const config = await withConfigLock(readConfigWithIds)
@@ -114,8 +114,8 @@ export function servicesRouter() {
         }
     })
 
-    // IMPORTANT : cette route doit précéder /api/services/:id
-    // Réorganisation : "order" est la liste complète des identifiants.
+    // IMPORTANT: this route must come before /api/services/:id
+    // Reorder: "order" is the full list of ids.
     router.put("/api/services/reorder", ...writeGuards, async (req, res) => {
         try {
             const services = await withConfigLock(async () => {
@@ -143,7 +143,7 @@ export function servicesRouter() {
         }
     })
 
-    // Ajouter un service
+    // Add a service
     router.post("/api/services", ...writeGuards, async (req, res) => {
         const service = validateService(req.body)
 
@@ -187,7 +187,7 @@ export function servicesRouter() {
         }
     })
 
-    // Modifier un service
+    // Edit a service
     router.put("/api/services/:id", ...writeGuards, async (req, res) => {
         const service = validateService(req.body)
 
@@ -212,7 +212,7 @@ export function servicesRouter() {
                 }
 
                 if (existingKuma.enabled === true && service.uptimeKuma.enabled !== true) {
-                    // Désactivation de la surveillance
+                    // Monitoring turned off
                     if (isManagedMonitor(existingKuma)) {
                         await removeManagedMonitor(existingKuma.monitorId)
                         service.uptimeKuma.monitorId = null
@@ -252,7 +252,7 @@ export function servicesRouter() {
         }
     })
 
-    // Supprimer un service et son monitor Uptime Kuma si Honey le gère
+    // Delete a service and its Uptime Kuma monitor if Honey manages it
     router.delete("/api/services/:id", ...writeGuards, async (req, res) => {
         try {
             await withConfigLock(async () => {
@@ -260,7 +260,7 @@ export function servicesRouter() {
                 const index = findServiceIndex(config, req.params.id)
                 const kuma = config.services[index].uptimeKuma
 
-                // Supprimer uniquement les monitors créés par Honey
+                // Only delete monitors created by Honey
                 if (isManagedMonitor(kuma)) {
                     await removeManagedMonitor(kuma.monitorId)
                 }

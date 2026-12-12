@@ -1,4 +1,4 @@
-# --- Étape 1 : build du front avec Vite ---
+# --- Stage 1: build the front-end with Vite ---
 FROM node:26-alpine AS build
 
 WORKDIR /app
@@ -10,13 +10,13 @@ COPY . .
 RUN npm run build
 
 
-# --- Étape 2 : image d'exécution (sans Vite ni dépendances de dev) ---
+# --- Stage 2: runtime image (no Vite, no dev dependencies) ---
 FROM node:26-alpine
 
 ENV NODE_ENV=production
 
-# su-exec : l'entrypoint démarre en root pour préparer les volumes,
-# puis lance Node avec l'utilisateur non privilégié "node".
+# su-exec: the entrypoint starts as root to prepare the volumes,
+# then runs Node as the unprivileged "node" user.
 RUN apk add --no-cache su-exec
 
 WORKDIR /app

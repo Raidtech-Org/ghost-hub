@@ -31,8 +31,8 @@ export default class Drawer {
 
             if (openNewTab) a.setAttribute("target", "_blank")
 
-            // Construction DOM sans innerHTML : les champs du service
-            // ne sont jamais interprétés comme du HTML.
+            // Build the DOM without innerHTML: service fields
+            // are never parsed as HTML.
             const icon = document.createElement("img")
             icon.src = app.icon
             icon.alt = ""
@@ -189,8 +189,8 @@ export default class Drawer {
 
         if (!state.moved) return
 
-        // Évite plusieurs échanges pendant que le curseur
-        // reste dans la même case après un déplacement.
+        // Avoid repeated swaps while the pointer
+        // stays in the same cell after a move.
         if (state.lockedRect) {
             const r = state.lockedRect
 
@@ -225,11 +225,11 @@ export default class Drawer {
             rect: card.getBoundingClientRect()
         }))
 
-        // Mémorise la case survolée pour éviter
-        // les échanges successifs au même endroit.
+        // Remember the hovered cell to avoid
+        // successive swaps at the same spot.
         state.lockedRect = target.getBoundingClientRect()
 
-        // Échange réel des deux éléments dans la grille.
+        // Actually swap the two elements in the grid.
         const sourceNext = source.nextSibling
         const targetNext = target.nextSibling
 
@@ -242,7 +242,7 @@ export default class Drawer {
             parent.insertBefore(target, sourceNext)
         }
 
-        // Animation FLIP des cartes qui ont changé de place.
+        // FLIP animation for the cards that moved.
         state.cards.forEach(card => {
             if (card === source) return
 
@@ -303,7 +303,7 @@ export default class Drawer {
         state.ghost.remove()
         state.card.classList.remove("admin-sort-placeholder")
 
-        // Restaure exactement l'ordre initial.
+        // Restore the exact initial order.
         const originalCards = new Map(state.cards.map(card => [card.dataset.serviceId, card]))
 
         state.originalOrder.forEach(id => {

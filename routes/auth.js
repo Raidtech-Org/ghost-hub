@@ -21,7 +21,7 @@ export function authRouter({ cookieOptions }) {
     const router = Router()
     const redirectUri = settings.oidc.redirectUri
 
-    // Connexion Authentik
+    // Authentik login
     router.get("/auth/login", async (req, res, next) => {
         try {
             const oidcConfig = await requireOidc(res)
@@ -51,7 +51,7 @@ export function authRouter({ cookieOptions }) {
         }
     })
 
-    // Retour Authentik
+    // Authentik callback
     router.get("/auth/callback", async (req, res) => {
         try {
             const pending = req.session.oidc
@@ -107,7 +107,7 @@ export function authRouter({ cookieOptions }) {
         }
     })
 
-    // Informations de session
+    // Session information
     router.get("/api/auth/me", (req, res) => {
         if (!req.session.user) {
             return res.json({ authenticated: false, isAdmin: false })
@@ -121,7 +121,7 @@ export function authRouter({ cookieOptions }) {
         })
     })
 
-    // Déconnexion locale
+    // Local logout
     router.get("/auth/logout", (req, res, next) => {
         req.session.destroy(error => {
             if (error) return next(error)

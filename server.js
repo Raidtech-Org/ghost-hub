@@ -17,10 +17,10 @@ const app = express()
 app.disable("x-powered-by")
 app.set("trust proxy", settings.trustProxy)
 
-// En-têtes de sécurité. Les icônes de services et les images de la Roadmap
-// peuvent venir d'autres domaines, et les « ping dots » interrogent les URL
-// des services depuis le navigateur : img-src et connect-src sont élargis
-// en conséquence, le reste garde les valeurs strictes de Helmet.
+// Security headers. Service icons and Roadmap images can come
+// from other domains, and the ping dots request service URLs
+// from the browser: img-src and connect-src are widened
+// accordingly; everything else keeps Helmet's strict defaults.
 app.use(
     helmet({
         contentSecurityPolicy: {
@@ -29,11 +29,11 @@ app.use(
                 "connect-src": ["'self'", "https:", "http:"],
                 "font-src": ["'self'", "data:"],
                 "frame-ancestors": ["'none'"],
-                // Les services peuvent être en HTTP : ne pas forcer HTTPS.
+                // Services may use HTTP: do not force HTTPS.
                 "upgrade-insecure-requests": null
             }
         },
-        // Le Hub ouvre des liens vers les services dans de nouveaux onglets.
+        // The Hub opens service links in new tabs.
         crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" }
     })
 )
@@ -57,7 +57,7 @@ app.use(
 
 app.use(express.json({ limit: "32kb" }))
 
-// Santé du serveur
+// Server health
 app.get("/api/health", (req, res) => {
     res.json({ status: "ok" })
 })
@@ -67,7 +67,7 @@ app.use(kumaRouter())
 app.use(servicesRouter())
 app.use(roadmapRouter())
 
-// Fichiers statiques
+// Static files
 app.use(express.static(settings.distDir))
 
 app.get("/{*path}", (req, res, next) => {
@@ -76,7 +76,7 @@ app.get("/{*path}", (req, res, next) => {
     })
 })
 
-// Gestion des erreurs
+// Error handling
 app.use((error, req, res, next) => {
     console.error("Server error:", error.message)
 
@@ -87,8 +87,8 @@ app.use((error, req, res, next) => {
 
 startOidcDiscovery()
 
-// Attribue un identifiant aux services des anciennes configurations dès le
-// démarrage, pour que le front reçoive des services identifiables.
+// Give ids to the services of old configurations at startup,
+// so the front-end receives identifiable services.
 withConfigLock(readConfigWithIds).catch(error => {
     console.error(`Unable to read ${settings.configFile}:`, error.message)
 })

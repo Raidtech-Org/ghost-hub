@@ -9,7 +9,7 @@ services:
       - ./config:/app/dist/config
       - ./data:/app/data
     ports:
-      # Écoute uniquement en local : le reverse proxy (sur le même hôte)
-      # est le seul point d'entrée. Si le proxy est sur une autre machine,
-      # remplacez par "4173:4173" et filtrez l'accès au pare-feu.
+      # Listen locally only: the reverse proxy (on the same host)
+      # is the only entry point. If the proxy runs on another machine,
+      # replace with "4173:4173" and restrict access with a firewall.
       - "127.0.0.1:4173:4173"

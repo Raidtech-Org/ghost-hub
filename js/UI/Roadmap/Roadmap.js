@@ -26,7 +26,7 @@ export default class Roadmap {
     constructor() {
         this.events = []
         this.filter = "Released"
-        // Origine des images autorisées ; remplacée par celle renvoyée par /api/roadmap
+        // Allowed image origin; replaced by the one returned by /api/roadmap
         this.roadmapOrigin = DEFAULT_ROADMAP_ORIGIN
         this.container = document.querySelector("#roadmap-events")
         this.refreshButton = document.querySelector("#roadmap-refresh")
@@ -702,7 +702,7 @@ export default class Roadmap {
                             element.rel = "noopener noreferrer"
                         }
                     } catch {
-                        // Lien invalide : le texte reste visible.
+                        // Invalid link: the text stays visible.
                     }
                 }
             }

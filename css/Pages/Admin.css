@@ -144,7 +144,7 @@
     }
 }
 
-/* Bouton d'administration à côté du bouton Retour */
+/* Admin button next to the Back button */
 
 .back .admin-edit-button {
     position: absolute;
@@ -186,7 +186,7 @@
     content: none;
 }
 
-/* Glisser-déposer et animation des services */
+/* Service drag and drop and animation */
 .admin-editable {
     cursor: grab;
 }
@@ -212,7 +212,7 @@
 }
 
 /* ========================================
-   Honey - Animation mode édition
+   Honey - Edit mode animation
 ======================================== */
 
 @keyframes honey-wiggle {
@@ -233,7 +233,7 @@
     }
 }
 
-/* Accessibilité : désactivation des animations */
+/* Accessibility: disable animations */
 @media (prefers-reduced-motion: reduce) {
     .admin-editable {
         animation: none;
@@ -244,7 +244,7 @@
     }
 }
 
-/* Honey - Drag & drop dynamique */
+/* Honey - Dynamic drag and drop */
 #app-list {
     position: relative;
 }
@@ -280,10 +280,10 @@
 }
 
 /* ========================================
-   Honey - Correction finale bouton Édition
+   Honey - Edit button final fix
 ======================================== */
 
-/* Neutraliser le fond de l'icône intérieure */
+/* Remove the background of the inner icon */
 .back .admin-edit-button i,
 .back .admin-edit-button:hover i,
 .back .admin-edit-button:focus i,
@@ -294,18 +294,18 @@
     outline: none !important;
 }
 
-/* Le bouton conserve son propre fond et son animation */
+/* The button keeps its own background and animation */
 .back .admin-edit-button {
     overflow: hidden;
 }
 
-/* Empêcher les interactions visuelles sur l'icône */
+/* Prevent visual interactions on the icon */
 .back .admin-edit-button i {
     pointer-events: none;
 }
 
 /* ========================================
-   Honey - Boutons d'édition des services
+   Honey - Service edit buttons
 ======================================== */
 
 .admin-service-controls button {
@@ -359,7 +359,7 @@
     }
 }
 
-/* Centrage des icônes SVG */
+/* Center the SVG icons */
 .admin-service-controls button {
     display: flex;
     align-items: center;
@@ -377,7 +377,7 @@
     pointer-events: none;
 }
 
-/* Raidtech - Option Uptime Kuma */
+/* Raidtech - Uptime Kuma option */
 .admin-service-dialog .admin-kuma-option {
     display: flex;
     flex-direction: row;

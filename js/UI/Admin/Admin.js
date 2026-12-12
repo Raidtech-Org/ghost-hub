@@ -24,8 +24,8 @@ export default class Admin {
             this.updateProfileButton()
 
             if (this.isAdmin) {
-                // Recharge les services depuis l'API pour disposer
-                // de leurs identifiants avant toute modification.
+                // Reload the services from the API to get their ids
+                // before any change.
                 await this.refreshServices()
                 this.addServicesEditButton()
             }
@@ -222,7 +222,7 @@ export default class Admin {
             form.appendChild(label)
         }
 
-        // Option de surveillance Uptime Kuma
+        // Uptime Kuma monitoring option
         const kumaLabel = document.createElement("label")
         kumaLabel.className = "admin-kuma-option"
 

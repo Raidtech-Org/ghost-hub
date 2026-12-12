@@ -1,6 +1,6 @@
-// Raidtech Roadmap : proxy public vers ShipShipShip (lecture, votes, réactions).
-// L'adresse IP transmise à ShipShipShip est req.ip, calculée par Express à
-// partir du réglage TRUST_PROXY : elle n'est jamais fournie par le navigateur.
+// Raidtech Roadmap: public proxy to ShipShipShip (reads, votes, reactions).
+// The IP address sent to ShipShipShip is req.ip, computed by Express from
+// the TRUST_PROXY setting: the browser never supplies it.
 
 import { Router } from "express"
 import { settings } from "../lib/settings.js"
@@ -143,7 +143,7 @@ export function roadmapRouter() {
         return { status: upstream.status, data }
     }
 
-    // Protection anti-abus des interactions publiques
+    // Abuse protection for public interactions
     const actionLimits = new Map()
 
     function writeProtection({ maxActions, cooldown }) {

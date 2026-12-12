@@ -6,7 +6,7 @@ dist
 .dockerignore
 *.log
 
-# Données et secrets locaux : jamais dans le contexte de build
+# Local data and secrets: never in the build context
 .env
 .env.*
 /config
@@ -16,7 +16,7 @@ dist
 *.key
 secrets
 
-# Fichiers inutiles à l'image
+# Files the image does not need
 screenshot.jpg
 docs
 scripts

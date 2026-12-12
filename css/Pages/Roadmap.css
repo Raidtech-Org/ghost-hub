@@ -373,7 +373,7 @@
     }
 }
 
-/* Images intégrées aux descriptions Roadmap */
+/* Images embedded in Roadmap descriptions */
 .roadmap-card-content img {
     display: block;
     width: auto;
@@ -385,7 +385,7 @@
     border-radius: 12px;
 }
 
-/* Raidtech Roadmap - Vue détaillée */
+/* Raidtech Roadmap - Detail view */
 
 .roadmap-detail-dialog {
     width: min(900px, calc(100% - 32px));
@@ -534,7 +534,7 @@
     }
 }
 
-/* Raidtech Roadmap - Ajustements visuels de la modale */
+/* Raidtech Roadmap - Modal visual tweaks */
 
 .roadmap-detail-dialog {
     width: min(1000px, calc(100% - 48px));
@@ -610,7 +610,7 @@
     }
 }
 
-/* Raidtech Roadmap - Glassmorphism adaptatif */
+/* Raidtech Roadmap - Adaptive glassmorphism */
 
 .roadmap-detail-dialog {
     color: var(--color);
@@ -653,7 +653,7 @@
     border-color: #8884;
 }
 
-/* Raidtech Roadmap - Animation d'ouverture */
+/* Raidtech Roadmap - Opening animation */
 
 .roadmap-detail-dialog[open] {
     animation: roadmap-dialog-enter 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -706,7 +706,7 @@
     }
 }
 
-/* Raidtech Roadmap - Animation de fermeture */
+/* Raidtech Roadmap - Closing animation */
 
 .roadmap-detail-dialog.closing {
     animation: roadmap-dialog-exit 0.28s ease-in both;
@@ -749,7 +749,7 @@
     }
 }
 
-/* Raidtech Roadmap : votes et réactions */
+/* Raidtech Roadmap: votes and reactions */
 .roadmap-interactions {
     display: grid;
     gap: 13px;
@@ -847,7 +847,7 @@
     transform: translate(-50%, -50%) rotate(-45deg);
 }
 
-/* Raidtech Roadmap - Badge nouvelle release */
+/* Raidtech Roadmap - New release badge */
 
 .roadmap-new-badge {
     display: inline-flex;
@@ -862,7 +862,7 @@
     letter-spacing: 0.5px;
 }
 
-/* Raidtech Roadmap - Conserver la couleur du titre */
+/* Raidtech Roadmap - Keep the title color */
 .roadmap-header a.text,
 .roadmap-header a.text:visited,
 .roadmap-header a.text:hover,
@@ -871,7 +871,7 @@
     text-decoration: none;
 }
 
-/* Raidtech Roadmap - Visionneuse d'images */
+/* Raidtech Roadmap - Image viewer */
 
 .roadmap-card-content img {
     cursor: zoom-in;
@@ -918,7 +918,7 @@
     }
 }
 
-/* Raidtech Roadmap - Correction visionneuse */
+/* Raidtech Roadmap - Image viewer fix */
 
 dialog.roadmap-image-viewer[open] {
     box-sizing: border-box;
