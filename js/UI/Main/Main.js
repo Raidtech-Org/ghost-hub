@@ -9,8 +9,9 @@ export default class Main {
 
     init() {
         document.title = this.config.get("name")
-        document.querySelector("#favicon").href = this.config.get("icon")
-        document.querySelector("#apple-touch-icon").href = this.config.get("icon")
+        const favicon = this.config.get("favicon") || this.config.get("icon")
+        document.querySelector("#favicon").href = favicon
+        document.querySelector("#apple-touch-icon").href = favicon
         // Load both wallpapers first: initBackgrounds relies on the first two children.
         this.initBackgrounds()
         // Add the particle canvas after the wallpapers so it renders above them.

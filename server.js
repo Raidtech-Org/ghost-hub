@@ -7,22 +7,24 @@ import { settings } from "./lib/settings.js"
 import { SqliteSessionStore } from "./lib/session-store.js"
 import { startOidcDiscovery } from "./lib/oidc.js"
 import { ensureSetupCode } from "./lib/local-auth.js"
-import { kumaSettings } from "./lib/uptime-kuma.js"
 import { withConfigLock, readConfigWithIds } from "./lib/config-store.js"
 import { authRouter, SESSION_COOKIE } from "./routes/auth.js"
 import { servicesRouter } from "./routes/services.js"
-import { kumaRouter } from "./routes/kuma.js"
-import { roadmapRouter } from "./routes/roadmap.js"
+import { brandingRouter } from "./routes/branding.js"
+import { sitesRouter, sitesStatic } from "./routes/sites.js"
 
 const app = express()
 
 app.disable("x-powered-by")
 app.set("trust proxy", settings.trustProxy)
 
-// Security headers. Service icons and Roadmap images can come
-// from other domains, and the ping dots request service URLs
-// from the browser: img-src and connect-src are widened
-// accordingly; everything else keeps Helmet's strict defaults.
+// Hosted pages (/p/<slug>/) come before Helmet: they get their own
+// sandboxed headers, see routes/sites.js.
+app.use(sitesStatic())
+
+// Security headers. Service icons can come from other domains, and the
+// ping dots request service URLs from the browser: img-src and connect-src
+// are widened accordingly; everything else keeps Helmet's strict defaults.
 app.use(
     helmet({
         contentSecurityPolicy: {
@@ -67,14 +69,23 @@ app.get("/api/health", (req, res) => {
     res.json({ status: "ok" })
 })
 
-app.use(authRouter({ cookieOptions }))
-if (kumaSettings.enabled) app.use(kumaRouter())
-app.use(servicesRouter())
-if (settings.roadmap) app.use(roadmapRouter())
+// The configuration read by the front-end, always fresh: the administrator
+// can change the title, the logo and the wallpapers at any time.
+app.get("/config/config.json", (req, res, next) => {
+    res.set("Cache-Control", "no-cache")
+    res.sendFile(settings.configFile, error => {
+        if (error) next(error)
+    })
+})
 
-// Disabled integrations answer 404 instead of the front-end page.
-app.all(["/api/roadmap", "/api/roadmap/{*path}", "/api/uptime-kuma/{*path}"], (req, res) => {
-    res.status(404).json({ error: "Integration disabled" })
+app.use(authRouter({ cookieOptions }))
+app.use(servicesRouter())
+app.use(brandingRouter())
+app.use(sitesRouter())
+
+// Unknown API routes answer 404 instead of the front-end page.
+app.all(["/api", "/api/{*path}"], (req, res) => {
+    res.status(404).json({ error: "Not found" })
 })
 
 // Static files
@@ -86,19 +97,27 @@ app.get("/{*path}", (req, res, next) => {
     })
 })
 
-// Error handling
+// Error handling. Client errors raised by Express or its middleware
+// (body too large, file not found...) keep their status.
 app.use((error, req, res, next) => {
-    console.error("Server error:", error.message)
-
     if (res.headersSent) return next(error)
 
+    const status = error.status || error.statusCode || 500
+
+    if (status === 413) {
+        return res.status(413).json({ error: "Fichier trop volumineux" })
+    }
+    if (status >= 400 && status < 500) {
+        return res.status(status).json({ error: error.expose ? error.message : "Bad request" })
+    }
+
+    console.error("Server error:", error.message)
     res.status(500).json({ error: "Internal server error" })
 })
 
 console.log(
     `Authentication: ${settings.authMode === "oidc" ? "OIDC provider" : "local administrator account"}. ` +
-        `Roadmap: ${settings.roadmap ? "enabled" : "disabled"}. ` +
-        `Uptime Kuma: ${kumaSettings.enabled ? "enabled" : "disabled"}.`
+        `Hosted pages: ${settings.sitesAccess === "admins" ? "administrators only" : "every signed-in user"}.`
 )
 
 if (settings.authMode === "oidc") {
@@ -115,5 +134,5 @@ withConfigLock(readConfigWithIds).catch(error => {
 })
 
 app.listen(settings.port, "0.0.0.0", () => {
-    console.log(`Raidtech Hub server listening on port ${settings.port}`)
+    console.log(`Ghost Hub server listening on port ${settings.port}`)
 })

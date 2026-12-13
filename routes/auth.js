@@ -3,7 +3,6 @@ import * as oidc from "openid-client"
 import { settings } from "../lib/settings.js"
 import { requireOidc } from "../lib/oidc.js"
 import { requireSameOrigin } from "../lib/middleware.js"
-import { kumaSettings } from "../lib/uptime-kuma.js"
 import {
     adminExists,
     ensureSetupCode,
@@ -17,7 +16,7 @@ import {
     clearFailures
 } from "../lib/local-auth.js"
 
-export const SESSION_COOKIE = "raidtech.hub.sid"
+export const SESSION_COOKIE = "ghost.hub.sid"
 
 function saveSession(req) {
     return new Promise((resolve, reject) => {
@@ -224,8 +223,7 @@ export function authRouter({ cookieOptions }) {
         res.json({
             auth: settings.authMode,
             setupRequired: settings.authMode === "local" && ensureSetupCode() !== null,
-            roadmap: settings.roadmap !== null,
-            uptimeKuma: kumaSettings.enabled
+            sitesAccess: settings.sitesAccess
         })
     })
 

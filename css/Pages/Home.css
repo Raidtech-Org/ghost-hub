@@ -10,7 +10,8 @@
 .appicon {
     width: 192px;
     height: 192px;
-    object-fit: cover;
+    /* contain: an uploaded logo that is not square is never cropped */
+    object-fit: contain;
     transition:
         transform 0.4s,
         opacity 0.4s;
@@ -106,23 +107,4 @@
 
 .buttons .text {
     margin-top: -2px;
-}
-
-/* Raidtech Roadmap - New release notification */
-
-.buttons > div[t="roadmap"] {
-    position: relative;
-}
-
-.buttons > div[t="roadmap"].has-notification::after {
-    content: "";
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #f35;
-    box-shadow: 0 0 10px #f35a;
-    border: 2px solid var(--background);
 }

@@ -1,4 +1,4 @@
-/* Raidtech Hub - Administration */
+/* Ghost Hub - Administration */
 
 #admin-add-service {
     border: 1px solid var(--hover);
@@ -140,8 +140,13 @@
 }
 
 .admin-dialog-actions button[type="submit"] {
-    background: var(--color2);
-    color: var(--background);
+    border-color: transparent;
+    background: #3d7fe0;
+    color: #fff;
+}
+
+.admin-dialog-actions button[type="submit"]:hover {
+    background: #2f6cc6;
 }
 
 .admin-dialog-actions button:hover {
@@ -398,30 +403,262 @@
     pointer-events: none;
 }
 
-/* Raidtech - Uptime Kuma option */
-.admin-service-dialog .admin-kuma-option {
+/* ========================================
+   Ghost Hub - Customization and hosted pages
+======================================== */
+
+/* Visible keyboard focus for every Hub control */
+:where(button, a, input, label.admin-button, .buttons > div, .back > i):focus-visible,
+label.admin-button:has(.admin-file-input:focus-visible),
+.back .admin-edit-button:focus-visible {
+    outline: 2px solid #68afff !important;
+    outline-offset: 2px;
+}
+
+.admin-dialog-header {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.admin-dialog-header h2 {
+    margin: 0;
+}
+
+.admin-dialog-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    color: var(--color);
+    background: transparent;
+    cursor: pointer;
+}
+
+.admin-dialog-close:hover {
+    background: var(--hover);
+}
+
+.admin-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-align: left;
+}
+
+.admin-dialog-body h3 {
+    margin: 8px 0 0;
+    font-size: 16px;
+}
+
+.admin-branding-dialog,
+.admin-sites-dialog {
+    width: min(600px, calc(100% - 32px));
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+}
+
+.admin-dialog-status {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    opacity: 0.8;
+}
+
+.admin-dialog-status[data-kind="error"] {
+    color: #ff8a9a;
+    opacity: 1;
+}
+
+.admin-dialog-status[data-kind="success"] {
+    color: #3c9b5f;
+    opacity: 1;
+}
+
+body.dark .admin-dialog-status[data-kind="success"] {
+    color: #6fdc95;
+}
+
+.admin-dialog-status[hidden] {
+    display: none;
+}
+
+.admin-branding-texts,
+.admin-sites-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--background);
+}
+
+.admin-branding-texts .admin-dialog-actions,
+.admin-sites-form .admin-dialog-actions {
+    margin-top: 0;
+}
+
+.admin-branding-image,
+.admin-site {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: var(--background);
+}
+
+.admin-branding-preview {
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: var(--hover);
+}
+
+.admin-branding-preview.wide {
+    width: 96px;
+    object-fit: cover;
+}
+
+.admin-branding-info {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.admin-branding-info span,
+.admin-branding-info a {
+    font-size: 13px;
+    opacity: 0.7;
+    overflow-wrap: anywhere;
+}
+
+.admin-branding-info a {
+    color: inherit;
+    opacity: 0.9;
+}
+
+.admin-branding-buttons {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    max-width: 50%;
+}
+
+.admin-service-dialog .admin-button {
+    display: inline-flex;
     flex-direction: row;
     align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    width: 100%;
-    opacity: 1;
-    cursor: pointer;
-}
-
-.admin-service-dialog .admin-kuma-option input[type="checkbox"] {
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    padding: 0;
-    accent-color: #68afff;
-    cursor: pointer;
-}
-
-.admin-service-dialog .admin-kuma-option span {
+    padding: 8px 12px;
+    border: 1px solid var(--hover);
+    border-radius: 10px;
     color: var(--color);
-    font-size: 14px;
-    line-height: 1.4;
+    background: var(--bg2);
+    font: inherit;
+    font-size: 13px;
+    opacity: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.admin-service-dialog .admin-button:hover {
+    background: var(--hover);
+}
+
+.admin-service-dialog .admin-button.subtle {
+    background: transparent;
+}
+
+.admin-service-dialog .admin-button.danger:hover {
+    color: #e05252;
+}
+
+/* The file input stays reachable from the keyboard, hidden inside its label */
+.admin-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.admin-service-dialog input[type="file"]:not(.admin-file-input) {
+    padding: 10px;
+    cursor: pointer;
+}
+
+.admin-slug-field {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--hover);
+    border-radius: 12px;
+    background: var(--background);
+}
+
+.admin-slug-field > span {
+    padding-left: 14px;
+    opacity: 0.6;
+}
+
+.admin-service-dialog .admin-slug-field input {
+    padding-left: 2px;
+    border: 0;
+    background: transparent;
+}
+
+.admin-slug-field:focus-within {
+    border-color: #68afff;
+}
+
+.admin-sites-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-sites-empty {
+    margin: 0;
+    padding: 18px;
+    border: 1px dashed var(--hover);
+    border-radius: 18px;
+    text-align: center;
+    opacity: 0.7;
+}
+
+/* Profile menu entries with an icon */
+#profile-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#profile-menu button i {
+    font-size: 20px;
+    opacity: 0.8;
+}
+
+@media (max-width: 520px) {
+    .admin-branding-image,
+    .admin-site {
+        flex-wrap: wrap;
+    }
+
+    .admin-branding-buttons {
+        max-width: none;
+        width: 100%;
+        justify-content: flex-start;
+    }
 }

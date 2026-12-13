@@ -1,10 +1,11 @@
 {
   "ui": {
-    "name": "Raidtech Hub",
-    "desc": "Your self-hosted services, unified.",
-    "icon": "img/icon.png",
-    "wallpaper": "img/background.jpg",
-    "wallpaper_dark": "img/background-dark.jpg",
+    "name": "Ghost Hub",
+    "desc": "Vos services auto-hébergés, réunis.",
+    "icon": "/img/icon.svg",
+    "favicon": "/img/icon.svg",
+    "wallpaper": "/img/background.jpg",
+    "wallpaper_dark": "/img/background-dark.jpg",
     "dark_mode": "Auto",
     "open_new_tab": false,
     "ping_dots": false,
@@ -19,12 +20,7 @@
       "name": "Exemple",
       "desc": "Service d'exemple : modifiez-le depuis le mode édition administrateur.",
       "href": "https://example.com/",
-      "icon": "img/icon.png",
-      "uptimeKuma": {
-        "enabled": false,
-        "monitorId": null,
-        "managedByHub": false
-      }
+      "icon": "/img/icon.svg"
     }
   ]
 }

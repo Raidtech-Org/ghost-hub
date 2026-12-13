@@ -28,3 +28,6 @@ Thumbs.db
 *.backup-*
 *.before-*
 *.oidc-working
+
+# Local Claude Code settings
+.claude/

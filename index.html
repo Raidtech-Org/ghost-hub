@@ -1,7 +1,8 @@
 <!doctype html>
-<html>
+<html lang="fr">
     <head>
         <meta charset="utf-8" />
+        <title>Ghost Hub</title>
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
@@ -18,7 +19,7 @@
             <div class="page home" p="home">
                 <div class="wrapper">
                     <div class="home">
-                        <img class="appicon" />
+                        <img class="appicon" width="192" height="192" alt="" />
                         <div class="appname"></div>
                         <div class="appdesc"></div>
                     </div>
@@ -30,10 +31,6 @@
                         <div t="services">
                             <i>apps</i>
                             <div class="text">Services</div>
-                        </div>
-                        <div t="roadmap">
-                            <i>rocket_launch</i>
-                            <div class="text">Roadmap</div>
                         </div>
                         <div t="more">
                             <i>more</i>
@@ -52,57 +49,6 @@
                         <div class="text">Services</div>
                     </div>
                     <div class="boxes" id="app-list"></div>
-                </div>
-            </div>
-
-            <!-- Raidtech Roadmap -->
-            <div class="page roadmap-page" p="roadmap">
-                <div class="back"><i></i></div>
-                <div class="wrapper">
-                    <div class="header roadmap-header">
-                        <i>rocket_launch</i>
-                        <a
-                            class="text"
-                            href="https://roadmap.raidtech.xyz/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            >Raidtech Roadmap</a
-                        >
-                        <button class="roadmap-refresh" id="roadmap-refresh" type="button" title="Actualiser">
-                            <i>refresh</i>
-                        </button>
-                    </div>
-
-                    <div class="roadmap-intro">
-                        Découvrez les nouveautés, les améliorations et les prochaines évolutions de Raidtech.
-                    </div>
-
-                    <div class="roadmap-stats" id="roadmap-stats">
-                        <div class="roadmap-stat">
-                            <strong id="roadmap-count-released">0</strong>
-                            <span>Released</span>
-                        </div>
-                        <div class="roadmap-stat">
-                            <strong id="roadmap-count-feedback">0</strong>
-                            <span>Feedback</span>
-                        </div>
-                        <div class="roadmap-stat">
-                            <strong id="roadmap-count-upcoming">0</strong>
-                            <span>Upcoming</span>
-                        </div>
-                    </div>
-
-                    <div class="roadmap-filters" id="roadmap-filters">
-                        <button type="button" class="active" data-status="Released">Released</button>
-                        <button type="button" data-status="Upcoming">Upcoming</button>
-                        <button type="button" data-status="Feedback Status">Feedback</button>
-                    </div>
-
-                    <div class="roadmap-updated" id="roadmap-updated"></div>
-
-                    <div class="roadmap-events" id="roadmap-events" aria-live="polite">
-                        <div class="roadmap-message">Chargement de la Roadmap...</div>
-                    </div>
                 </div>
             </div>
 

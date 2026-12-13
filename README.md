@@ -1,264 +1,84 @@
-# ⚡ RAIDTECH HUB
+# 👻 Ghost Hub
 
-### Your self-hosted services, unified.
-
-<p align="center">
-  <img src="public/img/icon.png" width="110" alt="Raidtech Hub">
-</p>
+Self-hosted dashboard for your services, with web page hosting on the same subdomain.
 
 <p align="center">
-  <strong>One interface. One ecosystem. Full control.</strong>
+  <img src="public/img/icon.svg" width="110" alt="Ghost Hub">
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/RAIDTECH-HUB-8B5CF6?style=for-the-badge">
-  <img src="https://img.shields.io/badge/SELF--HOSTED-YES-22C55E?style=for-the-badge">
-  <img src="https://img.shields.io/badge/DOCKER-SUPPORTED-2496ED?style=for-the-badge&logo=docker&logoColor=white">
-  <img src="https://img.shields.io/badge/LICENSE-MIT-green?style=for-the-badge">
-</p>
+Ghost Hub is a fork of [Raidtech Hub](https://github.com/raidoudou/raidtech-hub), itself based on [Honey](https://github.com/dani3l0/honey) by dani3l0. It drops the Uptime Kuma and Roadmap integrations, and adds customization from the interface and web page hosting.
 
-<img width="1852" height="1034" alt="Raidtech Hub screenshot" src="screenshot.jpg" />
-
----
-
-## 🚀 About
-
-**Raidtech Hub** is a customized self-hosted dashboard developed as part of the Raidtech ecosystem. It is based on [Honey](https://github.com/dani3l0/honey) by dani3l0 (see [Credits](#-credits)).
-
-It provides a centralized interface to access services, manage applications and monitor infrastructure, while bringing the Raidtech project roadmap directly into the Hub.
-
-Built around simplicity, customization and control, Raidtech Hub brings together essential tools for managing a self-hosted environment.
-
-## ✨ Features
+## Features
 
 | Feature | Description |
 |---|---|
-| 🏠 Dashboard | Centralized access to services |
-| ⚙️ Administration | Manage and configure applications |
-| 📊 Monitoring | Optional Uptime Kuma integration |
-| 🔄 Synchronization | Synchronize managed monitors with the public status page |
-| 🔐 Authentication | Built-in administrator account, or any OpenID Connect provider (Authentik...) |
-| 🧭 Roadmap | Optional: browse public project updates, upcoming features and released changes |
-| 💬 Community feedback | Vote on feedback items and react to roadmap entries |
-| 🔔 Release notifications | Get an in-app indicator when new roadmap items are released |
-| 🖼️ Image viewer | Open roadmap images in an enlarged viewer |
-| 🎨 Custom UI | Personalized interface, styles and visual components |
-| 🧩 Integrations | Connected services within the Raidtech ecosystem |
+| Dashboard | Central access to your services, drag and drop to reorder them |
+| Administration | Add, edit and delete services from the interface |
+| Customization | Title, subtitle, central logo, favicon, light and dark wallpapers, editable by the administrator |
+| Web pages | Users publish an HTML page or a static site (.zip), served at `https://hub.example.com/p/<address>/` |
+| Authentication | Local administrator account, or any OpenID Connect provider (Authentik...) |
 
-## 🔗 Integrations
+## Customization
 
-Every integration is optional: with only `SESSION_SECRET` set, the Hub runs with a local administrator account, no Roadmap and no Uptime Kuma. Each one is enabled by setting its variables (see the [Configuration Reference](#-configuration-reference)).
+Signed in as an administrator: profile button → **Personnaliser le Hub**.
 
-### Uptime Kuma
+- **Title and subtitle**: saved in `config.json`, applied immediately.
+- **Central logo, favicon, light wallpaper, dark wallpaper**: **Remplacer** uploads an image (PNG, JPEG, WebP, GIF, AVIF, SVG or ICO, up to 15 MB), **Par défaut** restores the original image.
 
-Enabled when `KUMA_URL`, `KUMA_USERNAME` and `KUMA_PASSWORD` are set. Raidtech Hub integrates directly with Uptime Kuma through Socket.IO.
+Uploaded images are stored in `config/branding/` (configuration volume) and served at `/config/branding/`. The type is checked from the file's content, not its name. SVG files are served with a security policy that blocks every script.
 
-Implemented capabilities:
+## Hosted web pages
 
-- Create monitoring instances for managed services.
-- Update existing monitor names and URLs.
-- Remove monitors managed by Raidtech Hub.
-- Synchronize monitors with the Raidtech public status page.
-- Preserve existing status page groups and monitor memberships.
-- Reuse existing monitors when possible.
+Profile button → **Pages web** (or **Mes pages web** for a non-administrator user).
 
-### Authentication
+- Upload an `.html` file (a single page) or a `.zip` archive with an `index.html` at its root. CSS, JavaScript, images, fonts and any other files go in the archive next to `index.html` and are referenced with relative paths (`css/style.css`, `js/app.js`). An archive made from a folder (`my-site/index.html`) is accepted as is.
+- Choose the address: `my-site` is published at `https://hub.example.com/p/my-site/`.
+- **Remplacer** publishes a new version, **Supprimer** removes the page and its files.
+- An administrator sees every page, and can **add it to the Hub's services** in one click.
 
-The Hub picks its authentication mode at startup:
+Who may publish: `SITES_ACCESS=users` (any signed-in user, the default) or `SITES_ACCESS=admins`. With a local account only the administrator exists; with OIDC, any user who signs in may publish when `SITES_ACCESS=users`.
 
-- **Local administrator account** (default, no `OIDC_*` variable set). On first start, the Hub prints a one-time setup code in its logs. Open the Hub, click the profile button and enter that code to create the administrator account. Only someone with access to the container logs can therefore claim the Hub. The password is stored as a scrypt hash in `data/hub.db`, and failed login attempts are limited per IP address.
-- **OpenID Connect** (Authentik or any OIDC provider), when all four `OIDC_*` variables are set, using `openid-client`. Members of `ADMIN_GROUP` are administrators.
+### Isolation
 
-Forgotten local password: run `docker exec <container> node scripts/reset-admin.js`, then create the account again with the new setup code printed in the logs.
+Hosted pages share the Hub's domain, so they are served with the CSP `sandbox` directive (without `allow-same-origin`): the browser runs them in an opaque origin. A hosted page:
 
-### Roadmap (ShipShipShip)
+- cannot read the Hub's cookies or storage, and cannot call its API on behalf of the visitor;
+- can run JavaScript, submit forms, open windows and load its own files (CSS, images, modules, fonts, JSON);
+- cannot use `localStorage`, `sessionStorage`, cookies or service workers.
 
-Enabled when `ROADMAP_URL` is set. The Hub displays public roadmap entries from a [ShipShipShip](https://github.com/GauthierNelkinsky/ShipShipShip) instance, such as the [Raidtech Roadmap](https://roadmap.raidtech.xyz/). Without it, the Roadmap button and page are hidden.
+A page can still visually imitate the Hub. If you do not trust your users, set `SITES_ACCESS=admins`.
 
-Implemented capabilities:
+### Storage
 
-- Browse public entries by status: Released, Feedback Status and Upcoming.
-- Open an entry to view its details, tags, dates and content.
-- Vote on entries in the Feedback Status category.
-- React to other roadmap entries with predefined reactions.
-- See reaction counts and the current user's interaction state.
-- Display a notification indicator when new entries are released.
-- Enlarge roadmap images in an integrated image viewer.
-- Retrieve roadmap data through a Hub API proxy with short-lived caching.
-
-Roadmap voting and reactions are available without requiring a Hub account. The Hub proxy applies origin validation, rate limits and cooldowns to write actions.
-
-Rate limits are applied per client IP, as computed by Express from `TRUST_PROXY`. Set it to the exact number of reverse proxies in front of the Hub, and do not expose port 4173 directly to the Internet: otherwise a client could forge `X-Forwarded-For`.
-
-## 🛠️ Technology Stack
-
-| Component | Technology |
+| Path | Content |
 |---|---|
-| Runtime | Node.js 26 (24+ supported) |
-| Frontend build | Vite 5 |
-| Backend | Express 5 |
-| Authentication | OpenID Connect |
-| Monitoring communication | Socket.IO Client |
-| HTTP security | Helmet |
-| Session management | Express Session, persisted in SQLite (`node:sqlite`) |
-| Deployment | Docker |
-| Version control | Git / GitHub |
+| `data/sites/<address>/` | Files of each page |
+| `data/sites.json` | List of pages: title, owner, size, dates |
 
-## 🏗️ Architecture
+Files and folders starting with a dot, and `__MACOSX/`, are skipped on import. Paths that escape the archive (`../`) are refused.
 
-```text
-                   USER
-                     |
-                     v
-             +---------------+
-             |  RAIDTECH HUB |
-             |               |
-             |  Dashboard    |
-             |  Backend API  |
-             |  Roadmap UI   |
-             +-------+-------+
-                     |
-       +-------------+-------------+
-       |             |             |
-       v             v             v
- +-----------+ +-----------+ +----------------+
- | Authentik  | | Uptime    | | Raidtech       |
- | OIDC      | | Kuma      | | Roadmap API    |
- +-----------+ +-----+-----+ +----------------+
-                     |
-                     v
-             +---------------+
-             | Raidtech      |
-             | Status Page   |
-             +---------------+
-```
+## Installation
 
-## 📦 Installation
-
-### Requirements
-
-- Docker (with Docker Compose)
-- Git
-- A reverse proxy serving the Hub over HTTPS
-- Optional: an OpenID Connect provider such as Authentik (otherwise the Hub uses a local administrator account)
-- Optional: an Uptime Kuma instance for monitoring integration
-- Optional: a ShipShipShip instance for the Roadmap
-
-### 1. Clone the repository
+Requirements: Docker with Docker Compose, and an HTTPS reverse proxy.
 
 ```bash
-git clone https://github.com/raidoudou/raidtech-hub.git
-cd raidtech-hub
-```
-
-### 2. Configure environment variables
-
-```bash
-cp .env.example .env
-```
-
-Fill in `.env` for your own environment (see the [Configuration Reference](#-configuration-reference)).
-
-**Never commit this file or share its contents.**
-
-### 3. Build and start
-
-```bash
+git clone <your-repository-url> ghost-hub
+cd ghost-hub
+cp .env.example .env    # set at least SESSION_SECRET (openssl rand -hex 32)
 docker compose up -d --build
+docker compose logs -f ghost-hub
 ```
 
-On first start, the default configuration from `public/config/config.json` is copied to `./config` without overwriting existing files. Sessions are stored in `./data`.
+On first start, the default configuration (`public/config/config.json`) is copied to `./config` without overwriting existing files; sessions, the local account and hosted pages live in `./data`. The Hub listens on `127.0.0.1:4173`.
 
-The application listens on port **4173**, bound to `127.0.0.1` by default in `docker-compose.yaml`: put your reverse proxy in front of it.
+- **Local account**: the logs show a `Setup code`. Open the Hub, click the profile button, enter the code, then choose a username and a password (10 characters or more).
+- **OIDC (Authentik...)**: set the four `OIDC_*` variables. Members of the `ADMIN_GROUP` group (`Ghost Hub Admins` by default) are administrators.
 
-See [Deploy with Docker Compose](#-deploy-with-docker-compose) for the complete walkthrough: Authentik provider, reverse proxy, checks, updates and backups.
+### Reverse proxy
 
-<details>
-<summary>Without Docker Compose</summary>
+The Hub must be served over HTTPS, and the proxy must forward the `Host` header and the original scheme, otherwise changes are refused (`403 Invalid request origin`). Also allow uploads large enough for pages (`SITE_MAX_UPLOAD_MB`, 50 MB by default).
 
-```bash
-docker build -t raidtech-hub:latest .
-
-docker run -d \
-  --name raidtech-hub \
-  --restart unless-stopped \
-  -p 127.0.0.1:4173:4173 \
-  -v "$(pwd)/config:/app/dist/config" \
-  -v "$(pwd)/data:/app/data" \
-  --env-file .env \
-  raidtech-hub:latest
-```
-
-</details>
-
-### Upgrading from an earlier version
-
-- Add the `./data` volume, otherwise sessions are lost when the container is recreated.
-- Services now have a stable `id`. Existing `config.json` files are migrated automatically on first start.
-- The container now runs Node as the unprivileged `node` user. The entrypoint fixes the ownership of the mounted `config` and `data` directories automatically.
-- Since v1.1.0, the `managedByHoney` field of services is renamed `managedByHub`. Existing `config.json` files are migrated automatically on first start.
-- Since v1.1.0, integrations have no Raidtech defaults. Set `ROADMAP_URL` to keep the Roadmap, and set `KUMA_PARENT_GROUP_ID`, `KUMA_STATUS_PAGE_SLUG` and `KUMA_STATUS_PAGE_GROUP` explicitly if you relied on the former defaults (`7`, `raidtech`, `Raidtech Web Services`).
-
-## 🚢 Deploy with Docker Compose
-
-This walkthrough deploys the Hub on a server with Docker Compose, behind an HTTPS reverse proxy. The examples use `hub.example.com` for the Hub and `auth.example.com` for Authentik: replace them with your own domains.
-
-### 1. Choose the authentication
-
-Generate the session secret with `openssl rand -hex 32` and put it in `SESSION_SECRET`. It is the only required variable.
-
-**Local administrator account:** leave every `OIDC_*` variable unset and go to step 2. You will create the account on first start (step 4).
-
-**Authentik (or another OIDC provider):** in Authentik, create an **OAuth2/OpenID Provider** and an **Application** that uses it:
-
-| Setting | Value |
-|---|---|
-| Client type | Confidential |
-| Redirect URI | `https://hub.example.com/auth/callback` |
-| Scopes | `openid`, `profile`, `email` |
-
-Then create a group named `Raidtech Hub Admins` (or the value of `ADMIN_GROUP`) and add the users who may edit services. Authentik sends group membership in the `groups` claim of the `profile` scope.
-
-Copy these values into `.env`:
-
-| Authentik | `.env` |
-|---|---|
-| OpenID Configuration Issuer (`https://auth.example.com/application/o/<slug>/`) | `OIDC_ISSUER` |
-| Client ID | `OIDC_CLIENT_ID` |
-| Client Secret | `OIDC_CLIENT_SECRET` |
-| Redirect URI | `OIDC_REDIRECT_URI` |
-
-### 2. Prepare the server
-
-```bash
-git clone https://github.com/raidoudou/raidtech-hub.git
-cd raidtech-hub
-cp .env.example .env
-nano .env    # fill in the values from step 1
-```
-
-The repository's `docker-compose.yaml` is ready to use:
-
-```yaml
-services:
-  raidtech-hub:
-    build: .
-    image: raidtech-hub:latest
-    container_name: raidtech-hub
-    restart: unless-stopped
-    env_file: .env
-    volumes:
-      - ./config:/app/dist/config   # config.json (services, UI settings)
-      - ./data:/app/data            # sessions database
-    ports:
-      - "127.0.0.1:4173:4173"       # reachable only from the host
-```
-
-### 3. Configure the reverse proxy
-
-The Hub must be served over HTTPS (session cookies are `Secure` by default), and the proxy must forward the `Host` header and the original scheme. Without them, admin changes are rejected with `403 Invalid request origin`.
-
-**Proxy on the same host**, for example Caddy:
+Caddy (no size limit by default):
 
 ```caddyfile
 hub.example.com {
@@ -266,13 +86,13 @@ hub.example.com {
 }
 ```
 
-or nginx:
+nginx (1 MB limit by default, raise it):
 
 ```nginx
 server {
     listen 443 ssl;
     server_name hub.example.com;
-    # ssl_certificate / ssl_certificate_key ...
+    client_max_body_size 50m;
 
     location / {
         proxy_pass http://127.0.0.1:4173;
@@ -283,175 +103,52 @@ server {
 }
 ```
 
-Keep `TRUST_PROXY=1`: there is exactly one proxy in front of the Hub.
+Keep `TRUST_PROXY=1` when there is exactly one proxy in front of the Hub. Never expose port 4173 directly to the Internet.
 
-**Proxy in another container** (Traefik, Nginx Proxy Manager, Caddy...): attach the Hub to the proxy's Docker network and remove the published port. Create a `docker-compose.override.yml` next to `docker-compose.yaml`:
-
-```yaml
-services:
-  raidtech-hub:
-    ports: !reset []
-    networks:
-      - proxy
-
-networks:
-  proxy:
-    external: true   # name of your reverse proxy's network
-```
-
-Then point the proxy to `http://raidtech-hub:4173`. Docker Compose merges the override file automatically (the `!reset` tag needs Docker Compose 2.24 or later).
-
-**Proxy on another machine**: publish `"4173:4173"` instead of `127.0.0.1:4173:4173`, and allow only the proxy's IP address in your firewall. Never expose port 4173 to the Internet: a client could then forge `X-Forwarded-For`.
-
-### 4. Start and check
+### Update and backup
 
 ```bash
-docker compose up -d --build
-docker compose ps                        # STATUS should become "healthy"
-curl http://127.0.0.1:4173/api/health    # {"status":"ok"}
-docker compose logs -f raidtech-hub
-```
-
-The first log lines list the enabled features (authentication mode, Roadmap, Uptime Kuma).
-
-- **Local account:** the logs show a `Setup code`. Open `https://hub.example.com`, click the profile button, enter the code and choose a username and a password (10 characters or more).
-- **Authentik:** look for `Authentik OIDC discovery successful`. Then open `https://hub.example.com`, click the profile button and sign in with an account from the admin group.
-
-Once signed in as an administrator, the edit button appears on the Services page.
-
-### 5. Update
-
-```bash
-cd raidtech-hub
 git pull
 docker compose up -d --build
-docker image prune -f    # remove the old image layers
 ```
 
-`config` and `data` are kept: they live in host directories, outside the image.
+Back up `config/` (services, texts, customization images), `data/` (sessions, local account, hosted pages) and `.env`.
 
-### 6. Back up
+### Migrating from Raidtech Hub
 
-Back up the `config` directory (services and UI settings), the `data` directory (sessions and the local administrator account) and your `.env` file. To restore, copy them back next to `docker-compose.yaml` and run `docker compose up -d`.
+Keep your `config/` and `data/` folders. On startup, the `uptimeKuma` fields of services are removed from `config.json`. The `KUMA_*`, `ROADMAP_URL` and `PUBLIC_URL` variables are no longer read. The session cookie is renamed: everyone has to sign in again once.
 
-### Use the published image instead of building
-
-Pushing a `v*` tag (for example `v1.0.0`) runs the `Create and publish a Docker image` workflow, which publishes the image to `ghcr.io/raidoudou/raidtech-hub` for `amd64` and `arm64`. You can then deploy without cloning the repository: keep only `docker-compose.yaml` and `.env`, and replace `build: .` and `image:` with:
-
-```yaml
-    image: ghcr.io/raidoudou/raidtech-hub:v1.0.0
-```
-
-To update, change the tag and run `docker compose pull && docker compose up -d`. A new GitHub package is private by default: make it public in its package settings, or run `docker login ghcr.io` on the server.
-
-## 🔐 Configuration Reference
-
-`.env.example` lists every variable with an example value.
-
-### Authentication
-
-| Variable | Required | Description |
-|---|---|---|
-| `SESSION_SECRET` | yes | Express session signing secret (long random string), unique to each instance |
-| `OIDC_ISSUER` | OIDC only | OpenID Connect issuer URL |
-| `OIDC_CLIENT_ID` | OIDC only | OIDC application client ID |
-| `OIDC_CLIENT_SECRET` | OIDC only | OIDC client secret |
-| `OIDC_REDIRECT_URI` | OIDC only | Authentication callback URL (`https://<hub>/auth/callback`) |
-| `ADMIN_GROUP` | no | OIDC group granting admin rights (default `Raidtech Hub Admins`) |
-
-Set all four `OIDC_*` variables to use an OIDC provider, or none to use the local administrator account. Setting only some of them stops the Hub with an error.
-
-### Network
+## Environment variables
 
 | Variable | Default | Description |
 |---|---|---|
-| `TRUST_PROXY` | `1` | Number of reverse proxies in front of the Hub, a list of trusted addresses, or `false` if exposed directly |
-| `COOKIE_SECURE` | `true` | `true` (HTTPS only), `false` (local HTTP testing) or `auto` |
-| `PORT` | `4173` | Listening port |
-| `PUBLIC_URL` | | Public address of the Hub (`https://hub.example.com`), used to check where Roadmap votes come from. Defaults to the origin of `OIDC_REDIRECT_URI`, or to the request's own address |
+| `SESSION_SECRET` | required | Session signing secret, unique to each instance |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI` | empty | All four together enable OIDC; none = local administrator account |
+| `ADMIN_GROUP` | `Ghost Hub Admins` | OIDC group that grants admin rights |
+| `TRUST_PROXY` | `1` | Number of trusted proxies, or `false` |
+| `COOKIE_SECURE` | `true` | `true` (HTTPS), `false` (local HTTP) or `auto` |
+| `SITES_ACCESS` | `users` | Who may publish pages: `users` or `admins` |
+| `SITE_MAX_UPLOAD_MB` | `50` | Maximum size of one upload (.html or .zip) |
+| `SITE_MAX_FILES` | `2000` | Maximum number of files in an archive |
+| `SITE_MAX_PER_USER` | `10` | Pages per user (no limit for administrators) |
 
-### Uptime Kuma
+Reset the local account's password: `docker compose exec ghost-hub node scripts/reset-admin.js`.
 
-| Variable | Default | Description |
-|---|---|---|
-| `KUMA_URL` | | Uptime Kuma instance URL |
-| `KUMA_USERNAME` | | Uptime Kuma username |
-| `KUMA_PASSWORD` | | Uptime Kuma password |
-| `KUMA_PARENT_GROUP_ID` | | Optional ID of the Kuma `group` monitor that receives monitors created by the Hub |
-| `KUMA_STATUS_PAGE_SLUG` | | Optional slug of a public status page to keep in sync |
-| `KUMA_STATUS_PAGE_GROUP` | `Services` | Status page group where monitors are added |
-
-The integration is enabled only when `KUMA_URL`, `KUMA_USERNAME` and `KUMA_PASSWORD` are all set. Otherwise the monitoring option is hidden from the service form.
-
-### Roadmap
-
-| Variable | Default | Description |
-|---|---|---|
-| `ROADMAP_URL` | | ShipShipShip instance (origin only). Leave empty to hide the Roadmap |
-
-### Configuration files
-
-The application reads its configuration from `/app/dist/config/config.json`. Mount a host directory at `/app/dist/config` to keep it. The default configuration lives in `public/config/config.json`.
-
-## 🐳 Docker Details
-
-The image is built in two stages:
-
-1. A build stage installs all dependencies and builds the frontend with Vite.
-2. The runtime stage (Node.js 26 Alpine) contains only production dependencies, the built frontend and the server.
-
-At startup, `entrypoint.sh` initializes the configuration, fixes volume ownership, then starts the Express backend as the `node` user.
-
-The container exposes port `4173` and includes a health check against `http://127.0.0.1:4173/api/health`.
-
-## 🧑‍💻 Development
+## Development
 
 ```bash
-npm ci
-npm run build          # build the frontend into dist/
-npm run check          # syntax check of the server files
-npm run format         # format the code with Prettier
+npm install
+npm run build
+SESSION_SECRET=dev DIST_DIR=dist CONFIG_FILE=./test-config/config.json DATA_DIR=./data COOKIE_SECURE=false TRUST_PROXY=false npm start
 ```
 
-The server code is split into:
+Copy `public/config/config.json` to `test-config/` first. `npm run check` checks the server syntax, `npm run format` formats the code.
 
-| Path | Role |
-|---|---|
-| `server.js` | Express bootstrap: security headers, sessions, routers |
-| `routes/` | `auth`, `services`, `kuma` and `roadmap` routes |
-| `lib/` | Settings, config storage, session store, OIDC and Uptime Kuma helpers |
-| `scripts/` | Maintenance scripts (`reset-admin.js`, `test-kuma-status.js`, syntax check) |
+## Credits
 
-CI runs the formatting check, the syntax check, the frontend build and a Docker build on every pull request.
+- [Honey](https://github.com/dani3l0/honey) by dani3l0
+- [Raidtech Hub](https://github.com/raidoudou/raidtech-hub) by Raidtech
 
-## 💾 Backup & Version Control
+## License
 
-Raidtech Hub is developed in the open and its source code is available in this public GitHub repository.
-
-**Repository:** [raidoudou/raidtech-hub](https://github.com/raidoudou/raidtech-hub)
-
-Back up the `config` and `data` directories. Sensitive configuration, environment files and local runtime data are excluded through `.gitignore`.
-
-## 🙏 Credits
-
-Raidtech Hub is a fork of [Honey](https://github.com/dani3l0/honey) by **dani3l0**, which provides the original dashboard interface. The Raidtech customizations are listed in [docs/CUSTOMIZATIONS.md](docs/CUSTOMIZATIONS.md).
-
-## 📄 License
-
-The Raidtech changes are distributed under the [MIT License](LICENSE). The upstream Honey repository does not publish a license file: the code that comes from Honey remains the work of its author.
-
-## 🧭 Project Vision
-
-Raidtech Hub is part of the wider **Raidtech ecosystem**.
-
-The objective is to create a unified environment for accessing, managing and monitoring self-hosted applications.
-
-A centralized experience, designed around infrastructure ownership and flexibility.
-
----
-
-<p align="center">
-  <strong>RAIDTECH</strong>
-  <br>
-  <sub>Built for self-hosting. Designed for control.</sub>
-</p>
+MIT, see [LICENSE](LICENSE).

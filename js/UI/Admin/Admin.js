@@ -1,4 +1,6 @@
 import { showPage } from "../../Utils/DOMUtils"
+import Branding from "./Branding"
+import Sites from "./Sites"
 
 export default class Admin {
     constructor(app) {
@@ -6,6 +8,14 @@ export default class Admin {
         this.user = null
         this.isAdmin = false
         this.editMode = false
+        this.branding = new Branding(app)
+        this.sites = new Sites(app)
+    }
+
+    // Hosting pages: every signed-in user, or administrators only (SITES_ACCESS).
+    get canHostSites() {
+        if (!this.user) return false
+        return this.isAdmin || this.app.features.sitesAccess === "users"
     }
 
     async init() {
@@ -222,22 +232,6 @@ export default class Admin {
             form.appendChild(label)
         }
 
-        // Uptime Kuma monitoring option, shown only when the integration is enabled
-        const kumaCheckbox = document.createElement("input")
-        kumaCheckbox.type = "checkbox"
-        kumaCheckbox.checked = service.uptimeKuma?.enabled === true
-
-        if (this.app.features.uptimeKuma) {
-            const kumaLabel = document.createElement("label")
-            kumaLabel.className = "admin-kuma-option"
-
-            const kumaText = document.createElement("span")
-            kumaText.textContent = "Surveiller avec Uptime Kuma"
-
-            kumaLabel.append(kumaCheckbox, kumaText)
-            form.appendChild(kumaLabel)
-        }
-
         const actions = document.createElement("div")
         actions.className = "admin-dialog-actions"
 
@@ -257,10 +251,6 @@ export default class Admin {
             event.preventDefault()
 
             const data = Object.fromEntries(new FormData(form))
-
-            data.uptimeKuma = {
-                enabled: kumaCheckbox.checked
-            }
 
             save.disabled = true
             save.textContent = "Enregistrement..."
@@ -494,25 +484,31 @@ export default class Admin {
 
         menu.appendChild(status)
 
-        if (this.isAdmin) {
-            const admin = document.createElement("button")
-            admin.type = "button"
-            admin.textContent = "Gestion des services"
-            admin.addEventListener("click", () => {
+        const addEntry = (icon, text, action) => {
+            const button = document.createElement("button")
+            button.type = "button"
+            button.innerHTML = `<i aria-hidden="true">${icon}</i>`
+            button.append(text)
+            button.addEventListener("click", () => {
                 menu.remove()
-                showPage("services")
+                action()
             })
-            menu.appendChild(admin)
+            menu.appendChild(button)
         }
 
-        const logout = document.createElement("button")
-        logout.type = "button"
-        logout.textContent = "Se déconnecter"
-        logout.addEventListener("click", () => {
+        if (this.isAdmin) {
+            addEntry("apps", "Gestion des services", () => showPage("services"))
+            addEntry("palette", "Personnaliser le Hub", () => this.branding.open())
+        }
+
+        if (this.canHostSites) {
+            addEntry("web", this.isAdmin ? "Pages web" : "Mes pages web", () => this.sites.open())
+        }
+
+        addEntry("logout", "Se déconnecter", () => {
             window.location.href = "/auth/logout"
         })
 
-        menu.appendChild(logout)
         document.body.appendChild(menu)
 
         const closeMenu = event => {

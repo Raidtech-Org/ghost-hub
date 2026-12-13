@@ -7,13 +7,21 @@ import { Router } from "express"
 import { randomUUID } from "node:crypto"
 import { withConfigLock, readConfigWithIds, writeConfig } from "../lib/config-store.js"
 import { requireAdmin, requireSameOrigin } from "../lib/middleware.js"
-import { ensureKumaAssociation, removeManagedMonitor, isManagedMonitor } from "../lib/kuma.js"
-import { kumaSettings } from "../lib/uptime-kuma.js"
+import { HttpError, sendError } from "../lib/http-error.js"
 
-// Validate an http(s) URL and return its normalized form (URL.href).
-// Storing the normalized form ensures that no raw special character
-// (quotes, angle brackets...) reaches config.json.
-function normalizeHttpUrl(value) {
+// Validate an http(s) URL, or a path on the Hub itself (/p/my-page/),
+// and return its normalized form. Storing the normalized form ensures
+// that no raw special character (quotes, angle brackets...) reaches config.json.
+export function normalizeServiceUrl(value) {
+    if (/^\/(?!\/)/.test(value)) {
+        try {
+            const url = new URL(value, "http://hub.invalid")
+            return url.origin === "http://hub.invalid" ? url.pathname + url.search + url.hash : null
+        } catch {
+            return null
+        }
+    }
+
     try {
         const url = new URL(value)
         return ["http:", "https:"].includes(url.protocol) ? url.href : null
@@ -46,40 +54,16 @@ function validateService(body) {
         return null
     }
 
-    const serviceUrl = normalizeHttpUrl(href.trim())
-    const iconUrl = normalizeHttpUrl(icon.trim())
+    const serviceUrl = normalizeServiceUrl(href.trim())
+    const iconUrl = normalizeServiceUrl(icon.trim())
 
     if (!serviceUrl || !iconUrl) return null
-
-    const uptimeKuma = body.uptimeKuma
-
-    if (
-        uptimeKuma !== undefined &&
-        (!uptimeKuma ||
-            typeof uptimeKuma !== "object" ||
-            Array.isArray(uptimeKuma) ||
-            typeof uptimeKuma.enabled !== "boolean")
-    ) {
-        return null
-    }
 
     return {
         name: name.trim(),
         desc: desc.trim(),
         href: serviceUrl,
-        icon: iconUrl,
-        uptimeKuma: {
-            enabled: uptimeKuma?.enabled === true,
-            monitorId: null,
-            managedByHub: false
-        }
-    }
-}
-
-class HttpError extends Error {
-    constructor(status, message) {
-        super(message)
-        this.status = status
+        icon: iconUrl
     }
 }
 
@@ -89,15 +73,6 @@ function findServiceIndex(config, id) {
         throw new HttpError(404, "Service not found")
     }
     return index
-}
-
-function sendError(res, error, fallback, extra = {}) {
-    if (error instanceof HttpError) {
-        return res.status(error.status).json({ error: error.message })
-    }
-
-    console.error(`${fallback}:`, error)
-    res.status(500).json({ error: error.message || fallback, ...extra })
 }
 
 export function servicesRouter() {
@@ -152,39 +127,17 @@ export function servicesRouter() {
             return res.status(400).json({ error: "Invalid service data" })
         }
 
-        let createdMonitorId = null
-
         try {
             await withConfigLock(async () => {
                 const config = await readConfigWithIds()
-
                 service.id = randomUUID()
-                service.uptimeKuma = kumaSettings.enabled
-                    ? await ensureKumaAssociation(service)
-                    : { enabled: false, monitorId: null, managedByHub: false }
-
-                if (service.uptimeKuma.managedByHub) {
-                    createdMonitorId = service.uptimeKuma.monitorId
-                }
-
                 config.services.push(service)
-
-                try {
-                    await writeConfig(config)
-                } catch (error) {
-                    if (createdMonitorId !== null) {
-                        console.error(`Monitor Kuma ${createdMonitorId} created but Hub config save failed.`)
-                    }
-                    throw error
-                }
+                await writeConfig(config)
             })
 
             res.status(201).json({ success: true, service })
         } catch (error) {
-            sendError(res, error, "Unable to add service", {
-                monitorCreated: createdMonitorId !== null,
-                monitorId: createdMonitorId
-            })
+            sendError(res, error, "Unable to add service")
         }
     })
 
@@ -196,87 +149,27 @@ export function servicesRouter() {
             return res.status(400).json({ error: "Invalid service data" })
         }
 
-        let createdMonitorId = null
-
         try {
             await withConfigLock(async () => {
                 const config = await readConfigWithIds()
                 const index = findServiceIndex(config, req.params.id)
-
-                const existingKuma = config.services[index].uptimeKuma || {}
-
                 service.id = req.params.id
-                service.uptimeKuma = {
-                    ...service.uptimeKuma,
-                    monitorId: existingKuma.monitorId ?? null,
-                    managedByHub: existingKuma.managedByHub === true
-                }
-
-                if (!kumaSettings.enabled) {
-                    // Integration disabled: keep the stored association as it is.
-                    service.uptimeKuma = {
-                        enabled: existingKuma.enabled === true,
-                        monitorId: existingKuma.monitorId ?? null,
-                        managedByHub: existingKuma.managedByHub === true
-                    }
-                } else if (existingKuma.enabled === true && service.uptimeKuma.enabled !== true) {
-                    // Monitoring turned off
-                    if (isManagedMonitor(existingKuma)) {
-                        await removeManagedMonitor(existingKuma.monitorId)
-                        service.uptimeKuma.monitorId = null
-                        service.uptimeKuma.managedByHub = false
-                    }
-                } else {
-                    service.uptimeKuma = await ensureKumaAssociation(service)
-
-                    if (
-                        service.uptimeKuma.managedByHub &&
-                        service.uptimeKuma.monitorId !== existingKuma.monitorId
-                    ) {
-                        createdMonitorId = service.uptimeKuma.monitorId
-                    }
-                }
-
                 config.services[index] = service
-
-                try {
-                    await writeConfig(config)
-                } catch (error) {
-                    if (createdMonitorId !== null) {
-                        console.error(`Monitor Kuma ${createdMonitorId} created but Hub config save failed.`)
-                    }
-                    throw error
-                }
+                await writeConfig(config)
             })
 
             res.json({ success: true, service })
         } catch (error) {
-            sendError(res, error, "Unable to update service", {
-                monitorCreated: createdMonitorId !== null,
-                monitorId: createdMonitorId
-            })
+            sendError(res, error, "Unable to update service")
         }
     })
 
-    // Delete a service and its Uptime Kuma monitor if the Hub manages it
+    // Delete a service
     router.delete("/api/services/:id", ...writeGuards, async (req, res) => {
         try {
             await withConfigLock(async () => {
                 const config = await readConfigWithIds()
                 const index = findServiceIndex(config, req.params.id)
-                const kuma = config.services[index].uptimeKuma
-
-                // Only delete monitors created by the Hub
-                if (isManagedMonitor(kuma)) {
-                    if (kumaSettings.enabled) {
-                        await removeManagedMonitor(kuma.monitorId)
-                    } else {
-                        console.warn(
-                            `Uptime Kuma disabled: monitor ${kuma.monitorId} was not deleted, remove it by hand.`
-                        )
-                    }
-                }
-
                 config.services.splice(index, 1)
                 await writeConfig(config)
             })

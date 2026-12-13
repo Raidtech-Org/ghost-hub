@@ -3,14 +3,6 @@ export function showPage(target) {
     // Unknown page (empty hash, disabled integration...): go home.
     if (!target.length || !document.querySelector(`.page[p="${CSS.escape(target)}"]`)) target = "home"
 
-    const currentPage = document.querySelector(".page.current")?.getAttribute("p")
-
-    if (currentPage === "roadmap" && target !== "roadmap") {
-        localStorage.setItem("raidtech.roadmap.release-pending", "[]")
-        document.querySelector('[t="roadmap"]')?.classList.remove("has-notification")
-        document.querySelectorAll('.page[p="roadmap"] .roadmap-new-badge').forEach(badge => badge.remove())
-    }
-
     let pageChanged = document.querySelector(".page.current")?.getAttribute("p") != target
 
     let bg = document.querySelector("#background").classList
