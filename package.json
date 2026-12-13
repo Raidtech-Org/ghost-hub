@@ -1,7 +1,7 @@
 {
   "name": "ghost-hub",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Ghost Hub: self-hosted services dashboard and static page hosting, forked from Raidtech Hub",
   "type": "module",
   "engines": {
