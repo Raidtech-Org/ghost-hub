@@ -62,7 +62,7 @@ Files and folders starting with a dot, and `__MACOSX/`, are skipped on import. P
 Requirements: Docker with Docker Compose, and an HTTPS reverse proxy.
 
 ```bash
-git clone <your-repository-url> ghost-hub
+git clone https://github.com/raidoudou/ghost-hub.git
 cd ghost-hub
 cp .env.example .env    # set at least SESSION_SECRET (openssl rand -hex 32)
 docker compose up -d --build
