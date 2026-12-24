@@ -4,6 +4,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import path from "node:path"
+import { randomBytes, scryptSync } from "node:crypto"
 import { DatabaseSync } from "node:sqlite"
 import { startServer, client } from "./helpers/server.js"
 
@@ -89,6 +90,54 @@ test("a successful login resets the attempt counter", async t => {
     for (let i = 0; i < 4; i++) assert.equal((await login("wrong-password")).status, 401)
     assert.equal((await login(password)).status, 200)
     for (let i = 0; i < 4; i++) assert.equal((await login("wrong-password")).status, 401)
+})
+
+test("a password hashed with the former scrypt cost still works and is upgraded at login", async t => {
+    const server = await startServer()
+
+    const db = new DatabaseSync(path.join(server.dir, "data", "hub.db"))
+    t.after(() => {
+        db.close()
+        return server.stop()
+    })
+    const storedHash = () => db.prepare("SELECT password_hash AS h FROM admins").get().h
+
+    const salt = randomBytes(16)
+    const hash = scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 })
+    const oldHash = `scrypt$16384$8$1$${salt.toString("base64")}$${hash.toString("base64")}`
+    db.prepare("INSERT INTO admins (username, password_hash, created_at) VALUES (?, ?, ?)").run(
+        "alice",
+        oldHash,
+        new Date().toISOString()
+    )
+
+    const login = async pass =>
+        (
+            await client(server.base).request("/api/auth/login", {
+                method: "POST",
+                json: { username: "alice", password: pass }
+            })
+        ).status
+
+    assert.equal(await login("wrong-password"), 401)
+    assert.equal(storedHash(), oldHash)
+
+    assert.equal(await login(password), 200)
+    const upgraded = storedHash()
+    assert.match(upgraded, /^scrypt\$131072\$8\$1\$/)
+
+    // The upgraded hash works, and is not written again.
+    assert.equal(await login(password), 200)
+    assert.equal(storedHash(), upgraded)
+    assert.equal(await login("wrong-password"), 401)
+})
+
+test("publishing pages is reserved for administrators by default", async t => {
+    const server = await startServer({ SITES_ACCESS: "" })
+    t.after(() => server.stop())
+
+    const features = await (await client(server.base).request("/api/features")).json()
+    assert.equal(features.sitesAccess, "admins")
 })
 
 test("logout needs a POST from the Hub itself", async t => {

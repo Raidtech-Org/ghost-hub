@@ -42,7 +42,7 @@ Profile button → **Pages web** (or **Mes pages web** for a non-administrator u
 
 <img src="docs/images/web-pages.jpg" alt="The Pages web window: a file, an address and a title to publish, then the example pages already online, with Remplacer, Ajouter aux services and Supprimer">
 
-Who may publish: `SITES_ACCESS=users` (any signed-in user, the default) or `SITES_ACCESS=admins`. With a local account only the administrator exists; with OIDC, any user who signs in may publish when `SITES_ACCESS=users`.
+Who may publish: `SITES_ACCESS=admins` (administrators only, the default) or `SITES_ACCESS=users` (any signed-in user). With a local account only the administrator exists, so the setting only matters with OIDC.
 
 ### Isolation
 
@@ -52,7 +52,7 @@ Hosted pages share the Hub's domain, so they are served with the CSP `sandbox` d
 - can run JavaScript, submit forms, open windows and load its own files (CSS, images, modules, fonts, JSON);
 - cannot use `localStorage`, `sessionStorage`, cookies or service workers.
 
-A page can still visually imitate the Hub. If you do not trust your users, set `SITES_ACCESS=admins`.
+A page can still visually imitate the Hub. Only set `SITES_ACCESS=users` if you trust every user who can sign in.
 
 ### Storage
 
@@ -133,7 +133,7 @@ Keep your `config/` and `data/` folders. On startup, the `uptimeKuma` fields of 
 | `ADMIN_GROUP` | `Ghost Hub Admins` | OIDC group that grants admin rights |
 | `TRUST_PROXY` | `1` | Number of trusted proxies, or `false` |
 | `COOKIE_SECURE` | `true` | `true` (HTTPS), `false` (local HTTP) or `auto` |
-| `SITES_ACCESS` | `users` | Who may publish pages: `users` or `admins` |
+| `SITES_ACCESS` | `admins` | Who may publish pages: `admins` or `users` |
 | `SITE_MAX_UPLOAD_MB` | `50` | Maximum size of one upload (.html or .zip) |
 | `SITE_MAX_FILES` | `2000` | Maximum number of files in an archive |
 | `SITE_MAX_PER_USER` | `10` | Pages per user (no limit for administrators) |
