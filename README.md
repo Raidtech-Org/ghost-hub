@@ -6,7 +6,9 @@ Self-hosted dashboard for your services, with web page hosting on the same subdo
   <img src="public/img/icon.svg" width="110" alt="Ghost Hub">
 </p>
 
-Ghost Hub is a fork of [Raidtech Hub](https://github.com/raidoudou/raidtech-hub), itself based on [Honey](https://github.com/dani3l0/honey) by dani3l0. It drops the Uptime Kuma and Roadmap integrations, and adds customization from the interface and web page hosting.
+Ghost Hub is a fork of [Raidtech Hub](https://github.com/raidoudou/raidtech-hub), itself based on [Honey](https://github.com/dani3l0/honey) by dani3l0. It drops the Uptime Kuma and Roadmap integrations, and adds customization from the interface and web page hosting. The administration screens are in French.
+
+<img src="docs/images/home.jpg" alt="The home page in the dark theme: the ghost logo, the title and the Theme, Services and More buttons">
 
 ## Features
 
@@ -27,6 +29,8 @@ Signed in as an administrator: profile button → **Personnaliser le Hub**.
 
 Uploaded images are stored in `config/branding/` (configuration volume) and served at `/config/branding/`. The type is checked from the file's content, not its name. SVG files are served with a security policy that blocks every script.
 
+<img src="docs/images/customize.jpg" alt="The Personnaliser le Hub window: title and subtitle, then the central logo, the favicon and the light and dark wallpapers, each with Remplacer and Par défaut">
+
 ## Hosted web pages
 
 Profile button → **Pages web** (or **Mes pages web** for a non-administrator user).
@@ -35,6 +39,8 @@ Profile button → **Pages web** (or **Mes pages web** for a non-administrator u
 - Choose the address: `my-site` is published at `https://hub.example.com/p/my-site/`.
 - **Remplacer** publishes a new version, **Supprimer** removes the page and its files.
 - An administrator sees every page, and can **add it to the Hub's services** in one click.
+
+<img src="docs/images/web-pages.jpg" alt="The Pages web window: a file, an address and a title to publish, then the example pages already online, with Remplacer, Ajouter aux services and Supprimer">
 
 Who may publish: `SITES_ACCESS=users` (any signed-in user, the default) or `SITES_ACCESS=admins`. With a local account only the administrator exists; with OIDC, any user who signs in may publish when `SITES_ACCESS=users`.
 
