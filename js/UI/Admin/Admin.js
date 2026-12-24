@@ -506,7 +506,9 @@ export default class Admin {
         }
 
         addEntry("logout", "Se déconnecter", () => {
-            window.location.href = "/auth/logout"
+            fetch("/auth/logout", { method: "POST", credentials: "same-origin" })
+                .catch(error => console.error("Logout failed:", error))
+                .finally(() => window.location.reload())
         })
 
         document.body.appendChild(menu)

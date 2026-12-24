@@ -88,6 +88,25 @@ app.all(["/api", "/api/{*path}"], (req, res) => {
     res.status(404).json({ error: "Not found" })
 })
 
+// The config volume is mounted inside distDir. Its files are served only by
+// the routes above (config.json, and the branding images with their sandbox
+// CSP): variants such as /config//branding/x.svg or /config/%62randing/x.svg
+// must not reach the generic static handler, which would serve an uploaded
+// SVG in the Hub's own origin.
+app.use((req, res, next) => {
+    let pathname
+    try {
+        pathname = decodeURIComponent(req.path)
+    } catch {
+        return res.status(400).end()
+    }
+    pathname = path.posix.normalize(pathname.replaceAll("\\", "/").replace(/\/+/g, "/")).toLowerCase()
+    if (pathname === "/config" || pathname.startsWith("/config/")) {
+        return res.status(404).type("text/plain").send("Not found")
+    }
+    next()
+})
+
 // Static files
 app.use(express.static(settings.distDir))
 

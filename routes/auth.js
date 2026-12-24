@@ -13,6 +13,8 @@ import {
     checkAdmin,
     retryAfterSeconds,
     recordFailure,
+    reserveAttempt,
+    withCheckSlot,
     clearFailures
 } from "../lib/local-auth.js"
 
@@ -136,12 +138,16 @@ function oidcRoutes(router) {
 }
 
 function localRoutes(router) {
+    function tooManyAttempts(res, retryAfter) {
+        res.set("Retry-After", String(retryAfter))
+        res.status(429).json({ error: "Trop de tentatives. Réessayez plus tard.", retryAfter })
+    }
+
     // Refuse the request while the IP address has too many failures.
     function throttled(req, res) {
         const retryAfter = retryAfterSeconds(req.ip)
         if (retryAfter > 0) {
-            res.set("Retry-After", String(retryAfter))
-            res.status(429).json({ error: "Trop de tentatives. Réessayez plus tard.", retryAfter })
+            tooManyAttempts(res, retryAfter)
             return true
         }
         return false
@@ -168,12 +174,11 @@ function localRoutes(router) {
                 return res.status(400).json({ error: invalid })
             }
 
-            // Re-check after the asynchronous work: two requests may race.
-            if (adminExists()) {
+            // createAdmin inserts only while no administrator exists, in one
+            // statement: of two setup requests running at once, one gets 409.
+            if (!(await createAdmin(username, password))) {
                 return res.status(409).json({ error: "Un compte administrateur existe déjà." })
             }
-
-            await createAdmin(username, password)
             clearSetupCode()
             clearFailures(req.ip)
             console.log("Local administrator account created")
@@ -187,13 +192,25 @@ function localRoutes(router) {
 
     router.post("/api/auth/login", requireSameOrigin, async (req, res, next) => {
         try {
-            if (throttled(req, res)) return
-
             const { username, password } = req.body || {}
-            const storedUsername = await checkAdmin(username, password)
 
+            // The attempt is counted before the password check (reserveAttempt is
+            // synchronous), so parallel requests cannot all pass the limit. The
+            // concurrency check comes first: a "busy" answer does not use an attempt.
+            const result = await withCheckSlot(async () => {
+                const retryAfter = reserveAttempt(req.ip)
+                if (retryAfter > 0) return { retryAfter }
+                return { storedUsername: await checkAdmin(username, password) }
+            })
+
+            if (result === undefined) {
+                res.set("Retry-After", "1")
+                return res.status(503).json({ error: "Serveur occupé, réessayez dans un instant." })
+            }
+            if (result.retryAfter) return tooManyAttempts(res, result.retryAfter)
+
+            const { storedUsername } = result
             if (!storedUsername) {
-                recordFailure(req.ip)
                 return res.status(401).json({ error: "Nom d'utilisateur ou mot de passe incorrect." })
             }
 
@@ -241,8 +258,9 @@ export function authRouter({ cookieOptions }) {
         })
     })
 
-    // Local logout
-    router.get("/auth/logout", (req, res, next) => {
+    // Local logout. POST from the Hub only: a link or an image on another
+    // site cannot sign the user out.
+    router.post("/auth/logout", requireSameOrigin, (req, res, next) => {
         req.session.destroy(error => {
             if (error) return next(error)
 
@@ -250,9 +268,12 @@ export function authRouter({ cookieOptions }) {
                 ...cookieOptions,
                 secure: cookieOptions.secure === "auto" ? req.secure : cookieOptions.secure
             })
-            res.redirect("/")
+            res.json({ success: true })
         })
     })
+
+    // Former logout link: back to the Hub, without signing out.
+    router.get("/auth/logout", (req, res) => res.redirect("/"))
 
     return router
 }
